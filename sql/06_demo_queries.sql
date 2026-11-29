@@ -152,8 +152,8 @@ SELECT ms.tournament_name, ms.stage_name, ms.round_number, ms.winner_name,
   JOIN stage_seed sw ON sw.stage_id = ms.stage_id AND sw.team_id = ms.winner_team_id
   JOIN stage_seed sl ON sl.stage_id = ms.stage_id
                     AND sl.team_id = IF(ms.winner_slot = 1, ms.team2_id, ms.team1_id)
- WHERE ms.status = 'CERTIFIED' AND sw.seed - sl.seed >= 2
- ORDER BY sw.seed - sl.seed DESC;
+ WHERE ms.status = 'CERTIFIED' AND CAST(sw.seed AS SIGNED) - CAST(sl.seed AS SIGNED) >= 2
+ ORDER BY CAST(sw.seed AS SIGNED) - CAST(sl.seed AS SIGNED) DESC;
 
 -- Q14. Matches waiting for certification (played but not certified) and the
 --      referee who has to certify them.
