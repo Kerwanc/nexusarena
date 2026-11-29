@@ -37,8 +37,8 @@
         <span class="small">Seed top</span><input class="form-control form-control-sm" style="width:5rem" type="number" name="top" value="4" min="2"><span class="small">from previous stage standings</span>
         <button class="btn btn-sm btn-outline-secondary">Seed</button></form>{% endif %}
       <form method="post" action="{{ url_for('admin.generate_bracket', stage_id=s.stage_id) }}" class="row g-2 mt-2 align-items-end">{{ csrf() }}
-        {{ field(gen_form.venue_id, 'col-md-4') }}{{ field(gen_form.first_start, 'col-md-3') }}{{ field(gen_form.slot_minutes, 'col-md-2') }}{{ field(gen_form.gap_days, 'col-md-2') }}
-        <div class="col-md-1 mb-2"><button class="btn btn-sm btn-primary w-100" title="CALL sp_generate_bracket"><i class="bi bi-diagram-3"></i></button></div></form>
+        {{ field(gen_form.venue_id, 'col-md-3') }}{{ field(gen_form.first_start, 'col-md-3') }}{{ field(gen_form.slot_minutes, 'col-md-2') }}{{ field(gen_form.gap_days, 'col-md-2') }}
+        <div class="col-md-2 mb-2"><button class="btn btn-sm btn-primary w-100" title="CALL sp_generate_bracket"><i class="bi bi-diagram-3"></i> Generate</button></div></form>
       {% else %}<p class="small mb-0 mt-1">Bracket generated – see matches below. Seeds are locked.</p>{% endif %}
     </div>
     {% endfor %}

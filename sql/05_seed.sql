@@ -1809,7 +1809,7 @@ BEGIN
             WHILE v_i < v_units DO
                 CALL seed_h(CONCAT('u', p_match, ':', v_slot, ':', v_i), v_r);
                 UPDATE seed_pts SET pts = pts + IF(v_dname = 'Basketball' AND v_units - v_i >= 2, 2, 1)
-                 WHERE slot = v_slot AND idx = 1 + FLOOR(POW(v_r, 1.4) * v_n);
+                 WHERE slot = v_slot AND idx = 1 + FLOOR(POW(v_r, 1.15) * v_n);
                 SET v_i = v_i + IF(v_dname = 'Basketball' AND v_units - v_i >= 2, 2, 1);
             END WHILE;
             SET v_slot = v_slot + 1;

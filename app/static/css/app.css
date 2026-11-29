@@ -95,7 +95,7 @@ a { color: var(--nx-accent); }
 
 /* Bracket */
 .nx-bracket { display: flex; gap: 1.25rem; overflow-x: auto; padding-bottom: .75rem; }
-.nx-round { min-width: 230px; display: flex; flex-direction: column; }
+.nx-round { min-width: 260px; display: flex; flex-direction: column; }
 .nx-round-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--bs-secondary-color);
   margin-bottom: .5rem; }
 .nx-round-body { display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: .75rem; }
@@ -106,7 +106,7 @@ a { color: var(--nx-accent); }
 .nx-bm.certified { border-left-color: var(--nx-win); }
 .nx-bm.completed, .nx-bm.live { border-left-color: #f5b83d; }
 .nx-bm-row { display: flex; justify-content: space-between; gap: .5rem; font-size: .88rem; padding: .1rem 0; }
-.nx-bm-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.nx-bm-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 205px; }
 .nx-bm-row.win { color: var(--nx-win); font-weight: 600; }
 .nx-bm-foot { font-size: .7rem; color: var(--bs-secondary-color); margin-top: .2rem; }
 

@@ -31,10 +31,10 @@
         <h3>Fixtures</h3>
         <div class="table-responsive" style="max-height:420px"><table class="table table-sm align-middle">
           <tbody>{% for m in s.matches %}
-            <tr><td class="small text-body-secondary">R{{ m.round_number }}</td><td class="small">{{ m.scheduled_start|dt('%d %b %H:%M') }}</td>
-              <td class="text-end {{ 'fw-bold text-success' if m.winner_slot == 1 }}">{{ m.team1_name }}</td>
-              <td class="text-center"><a href="{{ url_for('public.match', match_id=m.match_id) }}">{% if m.status in ('COMPLETED','CERTIFIED','LIVE') %}{{ m.team1_score }} – {{ m.team2_score }}{% else %}vs{% endif %}</a></td>
-              <td class="{{ 'fw-bold text-success' if m.winner_slot == 2 }}">{{ m.team2_name }}</td><td>{{ status(m.status) }}</td></tr>
+            <tr><td class="small text-body-secondary">R{{ m.round_number }}</td><td class="small text-nowrap">{{ m.scheduled_start|dt('%d %b %H:%M') }}</td>
+              <td class="text-end text-nowrap {{ 'fw-bold text-success' if m.winner_slot == 1 }}" title="{{ m.team1_name }}">{{ m.team1_code or 'TBD' }}</td>
+              <td class="text-center text-nowrap"><a href="{{ url_for('public.match', match_id=m.match_id) }}">{% if m.status in ('COMPLETED','CERTIFIED','LIVE') %}{{ m.team1_score }} – {{ m.team2_score }}{% else %}vs{% endif %}</a></td>
+              <td class="text-nowrap {{ 'fw-bold text-success' if m.winner_slot == 2 }}" title="{{ m.team2_name }}">{{ m.team2_code or 'TBD' }}</td><td class="text-end">{{ status(m.status) }}</td></tr>
           {% endfor %}</tbody></table></div>
       </div></div>
     </div>
