@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_macros.html" import field, csrf, kind_icon %}
+{% block title %}{{ t.name }}{% endblock %}
+{% block content %}
+<div class="nx-head"><a class="nx-pill" href="{{ url_for('manager.dashboard') }}">← My clubs</a> <span class="nx-pill">{{ kind_icon(t.kind) }} {{ t.discipline }}</span>
+  <h1 class="mt-2">{{ t.name }}</h1><p>{{ t.club_name }} · contracts are dated: history is never deleted, only ended.</p></div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="nx-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2"><h3 class="mb-0">Roster on {{ on_date|d }}</h3>
+      <form class="d-flex gap-2" method="get"><input class="form-control form-control-sm" type="date" name="on" value="{{ on_date.isoformat() }}"><button class="btn btn-sm btn-outline-secondary">Show</button></form></div>
+    <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Player</th><th>Details</th><th>Since</th><th>Until</th><th>End contract</th></tr></thead>
+    <tbody>{% for r in roster %}<tr><td><a href="{{ url_for('public.player', person_id=r.player_id) }}">{{ r.gamertag or r.player_name }}</a>{% if r.gamertag %}<div class="small text-body-secondary">{{ r.player_name }}</div>{% endif %}</td>
+      <td class="small">{% if r.jersey_number is not none %}#{{ r.jersey_number }} {{ r.position_name }}{% else %}{{ r.role_name }}{% endif %}</td><td class="small">{{ r.start_date|d }}</td><td class="small">{{ r.end_date|d or 'open' }}</td>
+      <td><form method="post" action="{{ url_for('manager.end_contract', contract_id=r.contract_id) }}" class="d-flex gap-1">{{ csrf() }}
+        <input class="form-control form-control-sm" type="date" name="end_date" value="{{ (r.end_date or on_date).isoformat() }}" style="max-width:9.5rem"><button class="btn btn-sm btn-outline-danger" title="End contract"><i class="bi bi-door-open"></i></button></form></td></tr>
+    {% else %}<tr><td colspan="5" class="text-body-secondary">Nobody under contract on that date.</td></tr>{% endfor %}</tbody></table></div>
+  </div></div>
+  <div class="col-lg-4">
+    {% macro details(f) %}{% if t.kind == 'PHYSICAL' %}{{ field(f.jersey_number, 'col-6') }}{{ field(f.position_id, 'col-6') }}{% else %}{{ field(f.role_id, 'col-12') }}{% endif %}{% endmacro %}
+    <div class="nx-card mb-3" style="height:auto"><h3><i class="bi bi-pen"></i> Sign a free agent</h3>
+      {% if sign_form.player_id.choices %}<form method="post" action="{{ url_for('manager.sign', team_id=t.team_id) }}" class="row g-1">{{ csrf() }}
+        {{ field(sign_form.player_id, 'col-12') }}{{ field(sign_form.start_date, 'col-6') }}{{ field(sign_form.end_date, 'col-6') }}{{ field(sign_form.contract_type, 'col-12') }}{{ details(sign_form) }}
+        <div class="col-12"><button class="btn btn-sm btn-primary">Sign</button></div></form>{% else %}<p class="small text-body-secondary mb-0">No free agent available.</p>{% endif %}</div>
+    <div class="nx-card mb-3" style="height:auto"><h3><i class="bi bi-arrow-left-right"></i> Transfer in</h3>
+      <form method="post" action="{{ url_for('manager.transfer', team_id=t.team_id) }}" class="row g-1">{{ csrf() }}
+        {{ field(transfer_form.player_id, 'col-12') }}{{ field(transfer_form.start_date, 'col-6') }}{{ field(transfer_form.end_date, 'col-6') }}{{ field(transfer_form.contract_type, 'col-12') }}{{ details(transfer_form) }}
+        {{ field(transfer_form.fee, 'col-8') }}{{ field(transfer_form.currency, 'col-4') }}
+        <div class="col-12"><button class="btn btn-sm btn-primary">Complete transfer</button></div></form>
+      <p class="small text-body-secondary mt-2 mb-0">Ends the player's current contract the day before and records the transfer.</p></div>
+    <div class="nx-card" style="height:auto"><h3><i class="bi bi-person-plus"></i> New player</h3>
+      <form method="post" action="{{ url_for('manager.new_player', team_id=t.team_id) }}" class="row g-1">{{ csrf() }}
+        {{ field(player_form.first_name, 'col-6') }}{{ field(player_form.last_name, 'col-6') }}{{ field(player_form.birth_date, 'col-6') }}{{ field(player_form.nationality, 'col-6') }}
+        {% if t.kind == 'PHYSICAL' %}{{ field(player_form.height_cm, 'col-6') }}{{ field(player_form.dominant_side, 'col-6') }}{% else %}{{ field(player_form.gamertag, 'col-12') }}{% endif %}
+        {{ field(new_form.start_date, 'col-6') }}{{ field(new_form.contract_type, 'col-6') }}{{ details(new_form) }}
+        <div class="col-12"><button class="btn btn-sm btn-primary">Create &amp; sign</button></div></form></div>
+  </div>
+</div>
+<div class="nx-card mt-3"><h3>Contract history</h3><div class="table-responsive"><table class="table table-sm"><tbody>
+  {% for h in history %}<tr><td>{{ h.gamertag or h.player_name }}</td><td>{{ h.start_date|d }} → {{ h.end_date|d or 'open' }}</td><td class="small">{{ h.contract_type|lower }}</td>
+    <td class="small">{% if h.jersey_number is not none %}#{{ h.jersey_number }} {{ h.position_name }}{% else %}{{ h.role_name }}{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

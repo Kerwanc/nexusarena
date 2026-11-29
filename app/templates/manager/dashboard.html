@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import status, kind_icon, page_head %}
+{% block title %}My clubs{% endblock %}
+{% block content %}
+{% call page_head('My clubs', 'Rosters, contracts, transfers and match lineups for the teams you manage.', 'people') %}{% endcall %}
+<div class="row g-3 mb-4">
+  {% for t in teams %}
+  <div class="col-md-6 col-xl-4"><a class="nx-match" href="{{ url_for('manager.team', team_id=t.team_id) }}">
+    <div class="nx-match-meta"><span>{{ kind_icon(t.kind) }} {{ t.discipline }}</span><span>{{ t.club_name }}</span></div>
+    <div class="fw-semibold fs-5">{{ t.name }}</div>
+    <div class="small {{ 'text-danger' if t.squad < t.players_per_side else 'text-body-secondary' }}">{{ t.squad }} players under contract (needs {{ t.players_per_side }} per match)</div>
+  </a></div>
+  {% else %}<p class="text-body-secondary">You do not manage any club yet - ask an organizer.</p>{% endfor %}
+</div>
+<div class="nx-card"><h3>Upcoming matches of my teams</h3>
+  <table class="table table-sm align-middle"><thead><tr><th>When</th><th>Match</th><th>Tournament</th><th>Lineup</th><th></th></tr></thead>
+  <tbody>{% for m in upcoming %}<tr><td class="small">{{ m.scheduled_start|dt }}</td><td>{{ m.team1_name }} vs {{ m.team2_name or 'TBD' }}</td><td class="small">{{ m.tournament_name }}</td>
+    <td>{% if m.lineup %}<span class="badge text-bg-success">{{ m.lineup }} players</span>{% else %}<span class="badge text-bg-warning">not set</span>{% endif %}</td>
+    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('manager.lineup', match_id=m.match_id) }}">Set lineup</a></td></tr>
+  {% else %}<tr><td class="text-body-secondary">No upcoming match.</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, status %}
+{% block title %}Lineup{% endblock %}
+{% block content %}
+<div class="nx-head"><a class="nx-pill" href="{{ url_for('manager.dashboard') }}">← My clubs</a>
+  <h1 class="mt-2">Lineup · {{ team.name }}</h1>
+  <p>{{ m.team1_name }} vs {{ m.team2_name or 'TBD' }} · {{ m.scheduled_start|dt }} · {{ m.tournament_name }} {{ status(m.status) }}</p></div>
+<div class="nx-card" style="max-width:760px">
+  <p class="small text-body-secondary">Only players under contract on the match day are listed. The database rejects a player who already plays an overlapping match.
+    {{ team.players_per_side }} players per side in {{ team.discipline }}.</p>
+  <form method="post">{{ csrf() }}
+    <table class="table table-sm align-middle"><thead><tr><th>Play</th><th>Starter</th><th>Player</th><th>Details</th></tr></thead><tbody>
+    {% for r in roster %}<tr><td><input class="form-check-input" type="checkbox" name="players" value="{{ r.player_id }}" {{ 'checked' if r.player_id in current }}></td>
+      <td><input class="form-check-input" type="checkbox" name="starters" value="{{ r.player_id }}" {{ 'checked' if current.get(r.player_id, True) }}></td>
+      <td>{{ r.gamertag or r.player_name }}</td><td class="small">{% if r.jersey_number is not none %}#{{ r.jersey_number }} {{ r.position_name }}{% else %}{{ r.role_name }}{% endif %}</td></tr>{% endfor %}</tbody></table>
+    <button class="btn btn-primary" {{ 'disabled' if m.status not in ('SCHEDULED', 'LIVE') }}>Save lineup</button></form>
+</div>
+{% endblock %}
