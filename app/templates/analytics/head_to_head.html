@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% from "_macros.html" import page_head %}
+{% block title %}Head-to-head{% endblock %}
+{% block content %}
+{% call page_head('Analytics', 'Head-to-head across every competition (CALL sp_head_to_head).', 'graph-up') %}{% endcall %}
+{% include "analytics/_tabs.html" %}
+<form class="nx-card mb-3 row g-2 align-items-end" method="get">
+  {% for key, label in [('a', 'Team A'), ('b', 'Team B')] %}
+  <div class="col-md-5"><label class="form-label small">{{ label }}</label>
+    <select class="form-select form-select-sm" name="{{ key }}">{% set cur = a if key == 'a' else b %}
+      {% for grp in teams|groupby('discipline') %}<optgroup label="{{ grp.grouper }}">{% for t in grp.list %}<option value="{{ t.team_id }}" {{ 'selected' if t.team_id == cur }}>{{ t.name }}</option>{% endfor %}</optgroup>{% endfor %}
+    </select></div>
+  {% endfor %}
+  <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Compare</button></div>
+</form>
+{% if summary %}
+<div class="nx-card mb-3">
+  <div class="nx-scoreboard">
+    <div class="team">{{ names[a] }}</div>
+    <div class="big">{{ summary.a_wins }} <span class="text-body-secondary">–</span> {{ summary.b_wins }}</div>
+    <div class="team">{{ names[b] }}</div>
+  </div>
+  <p class="text-center small text-body-secondary mb-0">{{ summary.meetings }} meetings · {{ summary.draws }} draws · aggregate score {{ summary.a_score }}–{{ summary.b_score }}</p>
+</div>
+<div class="nx-card"><table class="table table-sm"><tbody>{% for r in meetings %}<tr><td>{{ r.scheduled_start|d }}</td><td>{{ r.tournament_name }} · {{ r.stage_name }}</td>
+  <td><a href="{{ url_for('public.match', match_id=r.match_id) }}">{{ r.score_for }}–{{ r.score_against }}</a></td><td>{{ r.result }}</td></tr>
+  {% else %}<tr><td class="text-body-secondary">These teams have never met in a certified match.</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

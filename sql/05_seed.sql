@@ -1799,7 +1799,8 @@ BEGIN
         WHILE v_slot <= 2 DO
             SELECT COUNT(*) INTO v_n FROM seed_pts WHERE slot = v_slot;
             SET v_units = CASE
-                WHEN v_dname = 'Valorant' THEN ROUND(v_rounds * (2.9 + IF(v_slot = 1, v_tot1 > v_tot2, v_tot2 > v_tot1) * 0.7))
+                WHEN v_dname = 'Valorant'
+                    THEN ROUND(v_rounds * (2.9 + IF(v_slot = 1, v_tot1 > v_tot2, v_tot2 > v_tot1) * 0.7))
                 WHEN v_dname = 'Volleyball' THEN ROUND(IF(v_slot = 1, v_tot1, v_tot2) * 0.55)
                 WHEN v_dname = 'Rocket League' THEN (SELECT SUM(points) FROM segment_score
                                                        WHERE match_id = p_match AND slot = v_slot)

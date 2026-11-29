@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import kind_icon, page_head %}
+{% block title %}Clubs{% endblock %}
+{% block content %}
+{% call page_head('Clubs', 'One club, many disciplines: each team plays in exactly one discipline.', 'shield') %}{% endcall %}
+<div class="row g-3">
+{% for c in clubs %}
+  <div class="col-md-6 col-xl-4"><div class="nx-card">
+    <div class="d-flex justify-content-between"><h3 class="mb-1">{{ c.name }}</h3><span class="nx-pill">{{ c.country }}</span></div>
+    <p class="small text-body-secondary">Founded {{ c.founded_year or '—' }} · {{ c.teams|length }} team{{ 's' if c.teams|length > 1 }}</p>
+    {% for t in c.teams %}
+      <a class="d-flex justify-content-between text-decoration-none py-1 border-top" href="{{ url_for('public.team', team_id=t.team_id) }}">
+        <span>{{ kind_icon(t.kind) }} {{ t.team_name }}</span><span class="small text-body-secondary">{{ t.discipline }} · {{ t.squad }} players</span></a>
+    {% endfor %}
+  </div></div>
+{% endfor %}
+</div>
+{% endblock %}

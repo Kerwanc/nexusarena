@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import page_head %}
+{% block title %}Venue utilization{% endblock %}
+{% block content %}
+{% call page_head('Analytics', 'Venue utilization and official workload.', 'graph-up') %}{% endcall %}
+{% include "analytics/_tabs.html" %}
+<div class="row g-3">
+  <div class="col-lg-7"><div class="nx-card"><h3>Venue utilization</h3>
+    <table class="table table-sm align-middle"><thead><tr><th>Venue</th><th class="text-end">Matches</th><th class="text-end">Days</th><th class="text-end">Hours</th><th style="width:35%">Utilization (active days)</th></tr></thead>
+    <tbody>{% for v in venues %}<tr><td>{{ v.venue_name }} <span class="small text-body-secondary">{{ v.kind|lower }}</span></td><td class="text-end">{{ v.matches }}</td><td class="text-end">{{ v.active_days }}</td><td class="text-end">{{ v.booked_hours }}</td>
+      <td>{% if v.utilization_pct is not none %}<div class="progress" role="progressbar" aria-valuenow="{{ v.utilization_pct }}" aria-valuemin="0" aria-valuemax="100" style="height:.9rem"><div class="progress-bar" style="width: {{ v.utilization_pct }}%; background: var(--nx-accent)">{{ v.utilization_pct }}%</div></div>{% else %}<span class="small text-body-secondary">unused</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-5"><div class="nx-card"><h3>Official workload</h3>
+    <table class="table table-sm"><thead><tr><th>Official</th><th>Duty</th><th class="text-end">Assigned</th><th class="text-end">Certified</th></tr></thead>
+    <tbody>{% for w in workload %}<tr><td>{{ w.official_name }}</td><td class="small">{{ w.duty|replace('_',' ')|lower }}</td><td class="text-end">{{ w.assignments }}</td><td class="text-end">{{ w.certified }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

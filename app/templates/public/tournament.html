@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% from "_macros.html" import status, kind_icon, bracket, match_card %}
+{% block title %}{{ t.name }}{% endblock %}
+{% block content %}
+<div class="nx-hero">
+  <div class="d-flex flex-wrap gap-2 mb-2">{{ status(t.status) }} <span class="nx-pill">{{ kind_icon(t.kind) }} {{ t.discipline }}</span>
+    <span class="nx-pill">{{ t.start_date|d }} – {{ t.end_date|d }}</span><span class="nx-pill"><i class="bi bi-cash-coin"></i> {{ t.prize_pool_total|money }} {{ t.currency }}</span></div>
+  <h1 class="mb-0">{{ t.name }} <span class="text-body-secondary">{{ t.season }}</span></h1>
+  {% if g.user and g.user.role == 'ADMIN' and has_bp('admin') %}<a class="btn btn-sm btn-outline-light mt-3" href="{{ url_for('admin.tournament_manage', tournament_id=t.tournament_id) }}"><i class="bi bi-sliders"></i> Manage</a>{% endif %}
+</div>
+
+{% for s in stages %}
+<section class="mb-4">
+  <h2 class="h4">Stage {{ s.stage_order }} · {{ s.name }} <span class="nx-pill">{{ s.format|replace('_',' ')|lower }}</span> {% if s.best_of > 1 %}<span class="nx-pill">best of {{ s.best_of }}</span>{% endif %}</h2>
+  {% if not s.matches %}
+    <div class="nx-card"><p class="mb-2 text-body-secondary">The bracket has not been generated yet. Seeds:</p>
+      <ol class="mb-0">{% for sd in s.seeds %}<li><a href="{{ url_for('public.team', team_id=sd.team_id) }}">{{ sd.name }}</a></li>{% endfor %}</ol></div>
+  {% elif s.format == 'ROUND_ROBIN' %}
+    <div class="row g-3">
+      <div class="col-xl-6"><div class="nx-card">
+        <h3>Standings</h3>
+        <div class="table-responsive"><table class="table table-sm align-middle">
+          <thead><tr><th>#</th><th>Team</th><th class="text-end">P</th><th class="text-end">W</th><th class="text-end">D</th><th class="text-end">L</th><th class="text-end">+/-</th><th class="text-end">Pts</th></tr></thead>
+          <tbody>{% for r in s.standings %}
+            <tr><td>{{ r.pos }}</td><td><a href="{{ url_for('public.team', team_id=r.team_id) }}">{{ r.team_name }}</a></td>
+              <td class="text-end">{{ r.played }}</td><td class="text-end">{{ r.wins }}</td><td class="text-end">{{ r.draws }}</td><td class="text-end">{{ r.losses }}</td>
+              <td class="text-end">{{ r.score_diff }}</td><td class="text-end fw-bold">{{ r.points }}</td></tr>
+          {% endfor %}</tbody></table></div>
+        <p class="small text-body-secondary mt-2 mb-0">Win {{ s.points_win }} · draw {{ s.points_draw }} · loss {{ s.points_loss }} points. Certified results only.</p>
+      </div></div>
+      <div class="col-xl-6"><div class="nx-card">
+        <h3>Fixtures</h3>
+        <div class="table-responsive" style="max-height:420px"><table class="table table-sm align-middle">
+          <tbody>{% for m in s.matches %}
+            <tr><td class="small text-body-secondary">R{{ m.round_number }}</td><td class="small">{{ m.scheduled_start|dt('%d %b %H:%M') }}</td>
+              <td class="text-end {{ 'fw-bold text-success' if m.winner_slot == 1 }}">{{ m.team1_name }}</td>
+              <td class="text-center"><a href="{{ url_for('public.match', match_id=m.match_id) }}">{% if m.status in ('COMPLETED','CERTIFIED','LIVE') %}{{ m.team1_score }} – {{ m.team2_score }}{% else %}vs{% endif %}</a></td>
+              <td class="{{ 'fw-bold text-success' if m.winner_slot == 2 }}">{{ m.team2_name }}</td><td>{{ status(m.status) }}</td></tr>
+          {% endfor %}</tbody></table></div>
+      </div></div>
+    </div>
+  {% else %}
+    <div class="nx-card">{{ bracket(s.columns) }}</div>
+  {% endif %}
+</section>
+{% endfor %}
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="nx-card">
+    <h3><i class="bi bi-cash-stack"></i> Prize pool distribution</h3>
+    <table class="table table-sm"><thead><tr><th>Place</th><th class="text-end">Share</th><th class="text-end">Amount</th><th>Team</th></tr></thead>
+    <tbody>{% for p in prizes %}<tr><td>{{ p.placement }}</td><td class="text-end">{{ p.share_pct|num }} %</td><td class="text-end">{{ p.amount|money }} {{ t.currency }}</td>
+      <td>{% if p.team_id %}<a href="{{ url_for('public.team', team_id=p.team_id) }}">{{ p.team_name }}</a>{% else %}<span class="text-body-secondary">to be decided</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-body-secondary">No prize distribution defined.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+  <div class="col-lg-6"><div class="nx-card">
+    <h3><i class="bi bi-list-ol"></i> Final standings</h3>
+    {% if standing %}
+    <table class="table table-sm"><tbody>{% for s in standing %}<tr><td>{{ s.placement }}</td><td><a href="{{ url_for('public.team', team_id=s.team_id) }}">{{ s.team_name }}</a></td><td class="text-body-secondary">{{ s.club_name }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="text-body-secondary mb-0">Published once every match is certified and the organizer finalizes the event.</p>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

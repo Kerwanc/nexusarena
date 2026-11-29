@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "_macros.html" import status, kind_icon, page_head %}
+{% block title %}Tournaments{% endblock %}
+{% block content %}
+{% call page_head('Tournaments', 'Round robin, single and double elimination, multi-stage events.', 'trophy') %}{% endcall %}
+<div class="mb-3 d-flex flex-wrap gap-2">
+  <a class="btn btn-sm {{ 'btn-primary' if not current else 'btn-outline-secondary' }}" href="{{ url_for('public.tournaments') }}">All</a>
+  {% for d in disciplines %}
+  <a class="btn btn-sm {{ 'btn-primary' if current == d.discipline_id else 'btn-outline-secondary' }}" href="{{ url_for('public.tournaments', discipline=d.discipline_id) }}">{{ kind_icon(d.kind) }} {{ d.name }}</a>
+  {% endfor %}
+</div>
+<div class="nx-card">
+  <div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Tournament</th><th>Discipline</th><th>Format</th><th>Dates</th><th class="text-end">Teams</th><th class="text-end">Prize pool</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for t in tournaments %}
+      <tr>
+        <td><a href="{{ url_for('public.tournament', tournament_id=t.tournament_id) }}" class="fw-semibold">{{ t.name }}</a> <span class="text-body-secondary">{{ t.season }}</span></td>
+        <td>{{ kind_icon(t.kind) }} {{ t.discipline }}</td>
+        <td class="small">{{ (t.formats or '')|replace('_', ' ')|lower }}</td>
+        <td class="small">{{ t.start_date|d }} – {{ t.end_date|d }}</td>
+        <td class="text-end">{{ t.teams }}</td>
+        <td class="text-end">{{ t.prize_pool_total|money }} {{ t.currency }}</td>
+        <td>{{ status(t.status) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

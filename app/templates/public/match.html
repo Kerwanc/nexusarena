@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% from "_macros.html" import status, kind_icon %}
+{% block title %}Match #{{ m.match_id }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
+  <a href="{{ url_for('public.tournament', tournament_id=m.tournament_id) }}" class="nx-pill">{{ kind_icon(m.discipline_kind) }} {{ m.tournament_name }} {{ m.season }}</a>
+  <span class="nx-pill">{{ m.stage_name }} · {{ m.bracket|replace('_',' ')|lower }} · round {{ m.round_number }}</span>
+  {% if m.best_of > 1 %}<span class="nx-pill">best of {{ m.best_of }}</span>{% endif %}
+  {{ status(m.status) }}
+  {% if g.user and g.user.role == 'ADMIN' and has_bp('admin') %}<a class="btn btn-sm btn-outline-secondary ms-auto" href="{{ url_for('admin.match_manage', match_id=m.match_id) }}"><i class="bi bi-sliders"></i> Manage</a>{% endif %}
+  {% if g.user and g.user.role == 'REFEREE' and has_bp('referee') and officials|selectattr('person_id', 'equalto', g.user.person_id)|list %}<a class="btn btn-sm btn-primary ms-auto" href="{{ url_for('referee.console', match_id=m.match_id) }}"><i class="bi bi-flag"></i> Match console</a>{% endif %}
+</div>
+<div class="nx-card mb-4">
+  <div class="nx-scoreboard">
+    <div class="team {{ 'win' if m.winner_slot == 1 }}">{% if m.team1_id %}<a href="{{ url_for('public.team', team_id=m.team1_id) }}">{{ m.team1_name }}</a>{% else %}TBD{% endif %}</div>
+    <div class="big">{% if m.status in ('LIVE','COMPLETED','CERTIFIED') %}{{ m.team1_score }} <span class="text-body-secondary">:</span> {{ m.team2_score }}{% else %}<span class="text-body-secondary fs-3">vs</span>{% endif %}</div>
+    <div class="team {{ 'win' if m.winner_slot == 2 }}">{% if m.team2_id %}<a href="{{ url_for('public.team', team_id=m.team2_id) }}">{{ m.team2_name }}</a>{% else %}TBD{% endif %}</div>
+  </div>
+  <div class="text-center text-body-secondary small mt-2">
+    {{ m.scheduled_start|dt('%A %d %B %Y · %H:%M') }}–{{ m.scheduled_end|dt('%H:%M') }} · {{ venue.name }}
+    {% if venue.kind == 'ARENA' %}({{ venue.city }}, {{ venue.surface_type }}, {{ venue.capacity }} seats){% else %}({{ venue.region }} · {{ venue.tick_rate }} tick){% endif %}
+    · score = {{ 'total points' if m.scoring_mode == 'POINTS_SUM' else 'segments won' }}
+  </div>
+  {% if m.status == 'CERTIFIED' %}
+  <div class="nx-lock mt-3 small"><i class="bi bi-lock-fill"></i> Certified by {{ certifier }} on {{ m.certified_at|dt }} ({{ m.outcome|lower }}). The database rejects any further change to this result.</div>
+  {% elif m.status == 'COMPLETED' %}
+  <div class="alert alert-warning mt-3 mb-0 small"><i class="bi bi-hourglass-split"></i> Played, awaiting certification by the referee. Every correction is written to the audit log.</div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5"><div class="nx-card">
+    <h3>{{ m.discipline_name }} · segments</h3>
+    {% if segments %}
+    <table class="table table-sm align-middle"><thead><tr><th>#</th><th>Segment</th><th class="text-end">{{ m.team1_code }}</th><th class="text-end">{{ m.team2_code }}</th></tr></thead>
+      <tbody>{% for s in segments %}<tr><td>{{ s.segment_number }}</td><td>{{ s.label }}</td>
+        <td class="text-end {{ 'fw-bold text-success' if s.p1 is not none and s.p1 > s.p2 }}">{{ s.p1 }}</td>
+        <td class="text-end {{ 'fw-bold text-success' if s.p2 is not none and s.p2 > s.p1 }}">{{ s.p2 }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="text-body-secondary mb-0">No segment played yet.</p>{% endif %}
+  </div></div>
+  <div class="col-lg-4"><div class="nx-card">
+    <h3>Events</h3>
+    {% for e in events %}
+      <div class="d-flex gap-2 small mb-1"><span class="nx-pill">{{ e.event_type|replace('_',' ')|lower }}</span>
+        <span>{{ e.game_clock or '' }} {{ e.segment_label or '' }}</span><span class="fw-semibold">{{ e.player or '' }}</span><span class="text-body-secondary">{{ e.note or '' }}</span></div>
+    {% else %}<p class="text-body-secondary mb-0">No events recorded.</p>{% endfor %}
+  </div></div>
+  <div class="col-lg-3"><div class="nx-card">
+    <h3>Officials</h3>
+    {% for o in officials %}<div class="small mb-1"><span class="nx-pill">{{ o.duty|replace('_',' ')|lower }}</span> {{ o.name }} <span class="text-body-secondary">{{ o.license_level|lower }}</span></div>
+    {% else %}<p class="text-body-secondary mb-0">Not assigned yet.</p>{% endfor %}
+  </div></div>
+</div>
+
+{% for slot in (1, 2) %}
+{% set rows = lineup|selectattr('slot', 'equalto', slot)|list %}
+{% if rows %}
+<div class="nx-card mt-3">
+  <h3>{{ m['team%d_name' % slot] }} · lineup &amp; stats</h3>
+  <div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>Player</th>{% if m.discipline_kind == 'PHYSICAL' %}<th>#</th><th>Pos.</th>{% else %}<th>Role</th>{% endif %}
+      {% for mt in metrics %}<th class="text-end" title="{{ mt.name }}">{{ mt.code }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for p in rows %}<tr>
+      <td><a href="{{ url_for('public.player', person_id=p.person_id) }}">{{ p.gamertag or p.name }}</a>{% if p.gamertag %} <span class="text-body-secondary small">{{ p.name }}</span>{% endif %}</td>
+      {% if m.discipline_kind == 'PHYSICAL' %}<td>{{ p.jersey_number }}</td><td class="small">{{ p.position_name }}</td>{% else %}<td class="small">{{ p.role_name }}</td>{% endif %}
+      {% for mt in metrics %}<td class="text-end">{{ stats.get((p.person_id, mt.metric_id))|num }}</td>{% endfor %}
+    </tr>{% endfor %}</tbody></table></div>
+</div>
+{% endif %}
+{% endfor %}
+{% endblock %}

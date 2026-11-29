@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import field %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="nx-auth nx-card">
+  <h1 class="h3 mb-1">Create an account</h1>
+  <p class="text-body-secondary mb-3">Self-registered accounts are read-only analysts. Staff roles are granted by an organizer.</p>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.username) }}{{ field(form.email) }}{{ field(form.password) }}{{ field(form.confirm) }}
+    {% for f, errs in form.errors.items() %}{% for e in errs %}<div class="text-danger small">{{ form[f].label.text }}: {{ e }}</div>{% endfor %}{% endfor %}
+    <button class="btn btn-primary w-100 mt-2">Create account</button>
+  </form>
+</div>
+{% endblock %}

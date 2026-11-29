@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import page_head %}
+{% block title %}Rosters{% endblock %}
+{% block content %}
+{% call page_head('Analytics', 'Temporal rosters: who played where, when (CALL sp_roster_at).', 'graph-up') %}{% endcall %}
+{% include "analytics/_tabs.html" %}
+<form class="nx-card mb-3 row g-2 align-items-end" method="get">
+  <div class="col-md-6"><label class="form-label small">Team</label><select class="form-select form-select-sm" name="team">
+    {% for grp in teams|groupby('discipline') %}<optgroup label="{{ grp.grouper }}">{% for t in grp.list %}<option value="{{ t.team_id }}" {{ 'selected' if t.team_id == team_id }}>{{ t.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label small">On date</label><input class="form-control form-control-sm" type="date" name="on" value="{{ on_date.isoformat() }}"></div>
+  <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Show</button></div>
+</form>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="nx-card"><h3>Roster on {{ on_date|d }}</h3>
+    <table class="table table-sm"><tbody>{% for r in roster %}<tr><td>{{ r.jersey_number if r.jersey_number is not none else '' }}</td>
+      <td><a href="{{ url_for('public.player', person_id=r.player_id) }}">{{ r.gamertag or r.player_name }}</a></td><td class="small">{{ r.position_name or r.role_name }}</td><td class="small">{{ r.start_date|d }} → {{ r.end_date|d or 'open' }}</td></tr>
+    {% else %}<tr><td class="text-body-secondary">Nobody under contract.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-6"><div class="nx-card"><h3>All transfers</h3>
+    <table class="table table-sm"><tbody>{% for t in transfers %}<tr><td class="small">{{ t.transfer_date|d }}</td><td><a href="{{ url_for('public.player', person_id=t.player_id) }}">{{ t.player }}</a> <span class="small text-body-secondary">{{ t.discipline }}</span><br>
+      <span class="small">{{ t.from_team }} <i class="bi bi-arrow-right"></i> {{ t.to_team }}</span></td><td class="text-end small">{{ t.fee|money }} {{ t.currency }}{% if t.contract_type != 'PERMANENT' %}<br><span class="nx-pill">{{ t.contract_type|lower }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

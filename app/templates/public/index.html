@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_macros.html" import match_card, status, kind_icon %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="nx-hero">
+  <span class="nx-pill mb-2"><i class="bi bi-lightning-charge"></i> One engine · physical sports &amp; esports</span>
+  <h1>Every bracket, every set, every map.</h1>
+  <p class="lead text-body-secondary mb-0" style="max-width:720px">NexusArena organizes and certifies multi-tier tournaments for
+    basketball courts and Valorant servers alike: automated brackets, temporal rosters and per-match metrics.</p>
+</section>
+<div class="row g-3 mb-4">
+  {% for label, value, icon in [('Disciplines', stats.disciplines, 'grid'), ('Tournaments', stats.tournaments, 'trophy'),
+      ('Teams', stats.teams, 'shield'), ('Players', stats.players, 'person'), ('Certified results', stats.certified, 'patch-check')] %}
+  <div class="col-6 col-md"><div class="nx-stat"><div class="l"><i class="bi bi-{{ icon }}"></i> {{ label }}</div><div class="v">{{ value }}</div></div></div>
+  {% endfor %}
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <h2 class="nx-subhead mt-0">Upcoming &amp; live</h2>
+    <div class="row g-3">
+      {% for m in upcoming %}<div class="col-md-6">{{ match_card(m) }}</div>{% else %}<p class="text-body-secondary">Nothing scheduled.</p>{% endfor %}
+    </div>
+    <h2 class="nx-subhead">Latest results</h2>
+    <div class="row g-3">
+      {% for m in recent %}<div class="col-md-6">{{ match_card(m) }}</div>{% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <h2 class="nx-subhead mt-0">Tournaments</h2>
+    <div class="d-grid gap-2">
+      {% for t in tournaments %}
+      <a class="nx-match" href="{{ url_for('public.tournament', tournament_id=t.tournament_id) }}">
+        <div class="nx-match-meta"><span>{{ kind_icon(t.kind) }} {{ t.discipline }}</span>{{ status(t.status) }}</div>
+        <div class="fw-semibold">{{ t.name }} <span class="text-body-secondary">{{ t.season }}</span></div>
+        <div class="small text-body-secondary">{{ t.start_date|d }} – {{ t.end_date|d }} · {{ t.prize_pool_total|money }} {{ t.currency }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

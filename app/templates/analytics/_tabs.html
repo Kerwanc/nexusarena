@@ -1,0 +1,6 @@
+<ul class="nav nav-pills mb-3 gap-1">
+  {% for ep, label, icon in [('analytics.index', 'Leaderboards', 'bar-chart'), ('analytics.head_to_head', 'Head-to-head', 'arrow-left-right'),
+      ('analytics.rosters', 'Rosters & transfers', 'clock-history'), ('analytics.venues', 'Venues & officials', 'geo')] %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == ep }}" href="{{ url_for(ep) }}"><i class="bi bi-{{ icon }}"></i> {{ label }}</a></li>
+  {% endfor %}
+</ul>

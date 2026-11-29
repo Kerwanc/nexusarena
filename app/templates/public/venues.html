@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import page_head %}
+{% block title %}Venues{% endblock %}
+{% block content %}
+{% call page_head('Venues', 'Hybrid venues: physical arenas and virtual servers share one booking calendar.', 'geo-alt') %}{% endcall %}
+<div class="row g-3">
+{% for v in venues %}
+  <div class="col-md-6 col-xl-4"><div class="nx-card">
+    <div class="d-flex justify-content-between"><h3 class="mb-1">{{ v.name }}</h3>
+      <span class="nx-pill"><i class="bi bi-{{ 'building' if v.kind == 'ARENA' else 'hdd-network' }}"></i> {{ 'Physical arena' if v.kind == 'ARENA' else 'Virtual server' }}</span></div>
+    {% if v.kind == 'ARENA' %}
+      <p class="small mb-1">{{ v.city }}, {{ v.country }} · {{ v.capacity }} seats</p>
+      <p class="small text-body-secondary mb-2">Surface: {{ v.surface_type }} · {{ 'indoor' if v.indoor else 'outdoor' }}</p>
+    {% else %}
+      <p class="small mb-1"><code>{{ v.ip_address }}:{{ v.port }}</code> · {{ v.region }}</p>
+      <p class="small text-body-secondary mb-2">{{ v.tick_rate }} tick · {% if v.broadcast_channel %}<a href="{{ v.broadcast_channel }}" rel="noopener" target="_blank">broadcast</a>{% else %}no broadcast{% endif %}</p>
+    {% endif %}
+    <div class="small">{{ v.matches }} matches · {{ (v.booked_minutes / 60)|round(1) }} h booked</div>
+  </div></div>
+{% endfor %}
+</div>
+{% endblock %}

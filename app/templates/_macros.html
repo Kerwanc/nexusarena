@@ -1,0 +1,76 @@
+{% macro status(s) -%}
+  {%- set map = {'SCHEDULED': 'secondary', 'LIVE': 'danger', 'COMPLETED': 'warning', 'CERTIFIED': 'success',
+                 'CANCELLED': 'dark', 'DRAFT': 'secondary', 'OPEN': 'info', 'RUNNING': 'primary', 'FINISHED': 'success'} -%}
+  <span class="badge nx-status text-bg-{{ map.get(s, 'secondary') }}">{% if s == 'LIVE' %}<i class="bi bi-broadcast"></i> {% endif %}{% if s == 'CERTIFIED' %}<i class="bi bi-patch-check"></i> {% endif %}{{ s|lower }}</span>
+{%- endmacro %}
+
+{% macro kind_icon(kind) -%}
+  {%- if kind in ('ESPORT', 'SERVER') -%}<i class="bi bi-controller" title="Esport"></i>
+  {%- else -%}<i class="bi bi-dribbble" title="Physical sport"></i>{%- endif -%}
+{%- endmacro %}
+
+{% macro match_card(m, link=None) -%}
+<a class="nx-match {{ 'is-done' if m.status in ('CERTIFIED', 'COMPLETED') }}" href="{{ link or url_for('public.match', match_id=m.match_id) }}">
+  <div class="nx-match-meta">
+    <span>{{ kind_icon(m.discipline_kind) }} {{ m.tournament_name }}</span>
+    <span>{{ m.scheduled_start|dt('%d %b · %H:%M') }}</span>
+  </div>
+  <div class="nx-match-row {{ 'win' if m.winner_slot == 1 }}">
+    <span class="code">{{ m.team1_code or '—' }}</span><span class="name">{{ m.team1_name or 'TBD' }}</span>
+    <span class="score">{{ m.team1_score if m.status in ('LIVE','COMPLETED','CERTIFIED') else '' }}</span>
+  </div>
+  <div class="nx-match-row {{ 'win' if m.winner_slot == 2 }}">
+    <span class="code">{{ m.team2_code or '—' }}</span><span class="name">{{ m.team2_name or 'TBD' }}</span>
+    <span class="score">{{ m.team2_score if m.status in ('LIVE','COMPLETED','CERTIFIED') else '' }}</span>
+  </div>
+  <div class="nx-match-foot">{{ status(m.status) }} <span class="text-body-secondary small">{{ m.venue_name }}</span></div>
+</a>
+{%- endmacro %}
+
+{% macro field(f, cls='') -%}
+  {%- if f.type == 'BooleanField' -%}
+  <div class="form-check mb-2 {{ cls }}">{{ f(class_='form-check-input') }} {{ f.label(class_='form-check-label') }}</div>
+  {%- elif f.type == 'CSRFTokenField' -%}{{ f() }}
+  {%- else -%}
+  <div class="mb-2 {{ cls }}">
+    {{ f.label(class_='form-label small') }}
+    {%- if f.type == 'SelectField' -%}{{ f(class_='form-select form-select-sm') }}
+    {%- elif f.type == 'TextAreaField' -%}{{ f(class_='form-control form-control-sm', rows=2) }}
+    {%- else -%}{{ f(class_='form-control form-control-sm') }}{%- endif -%}
+    {%- if f.description %}<div class="form-text">{{ f.description }}</div>{% endif -%}
+  </div>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro page_head(title, subtitle=None, icon=None) -%}
+<div class="nx-head">
+  <h1>{% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ title }}</h1>
+  {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+  {{ caller() if caller }}
+</div>
+{%- endmacro %}
+
+{% macro bracket(columns, link_endpoint='public.match') -%}
+{% set titles = {'UPPER': 'Upper bracket', 'LOWER': 'Lower bracket', 'GRAND_FINAL': 'Grand final', 'GROUP': 'Matches'} %}
+{% for b, rounds in columns.items() %}
+  {% if columns|length > 1 %}<h3 class="nx-subhead">{{ titles[b] }}</h3>{% endif %}
+  <div class="nx-bracket">
+    {% for r, ms in rounds %}
+    <div class="nx-round">
+      <div class="nx-round-title">{% if b == 'GRAND_FINAL' %}Final{% elif loop.last and b == 'UPPER' and columns|length == 1 %}Final{% else %}Round {{ r }}{% endif %}</div>
+      <div class="nx-round-body">
+      {% for m in ms %}
+        <a class="nx-bm {{ m.status|lower }}" href="{{ url_for(link_endpoint, match_id=m.match_id) }}">
+          <div class="nx-bm-row {{ 'win' if m.winner_slot == 1 }}"><span>{{ m.team1_name or 'TBD' }}</span><b>{{ m.team1_score if m.status in ('LIVE','COMPLETED','CERTIFIED') }}</b></div>
+          <div class="nx-bm-row {{ 'win' if m.winner_slot == 2 }}"><span>{{ m.team2_name or 'TBD' }}</span><b>{{ m.team2_score if m.status in ('LIVE','COMPLETED','CERTIFIED') }}</b></div>
+          <div class="nx-bm-foot">#{{ m.match_id }} · {{ m.scheduled_start|dt('%d %b %H:%M') }}{% if m.status == 'CERTIFIED' %} <i class="bi bi-patch-check-fill text-success"></i>{% elif m.status == 'COMPLETED' %} <i class="bi bi-hourglass-split text-warning" title="awaiting certification"></i>{% endif %}</div>
+        </a>
+      {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% endfor %}
+{%- endmacro %}

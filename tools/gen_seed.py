@@ -13,10 +13,11 @@ Usage:  .venv/bin/python tools/gen_seed.py   (rewrites sql/05_seed.sql)
 from __future__ import annotations
 
 import random
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "sql" / "05_seed.sql"
@@ -278,8 +279,13 @@ for t_id, club_id, d, _name, _code in TEAMS:
         if esport:
             esport_players.append((pid, new_tag()))
         else:
-            athletes.append((pid, rng.randint(175, 212) if d != FB else rng.randint(168, 196),
-                             rng.choice(["RIGHT", "RIGHT", "RIGHT", "LEFT", "BOTH"])))
+            athletes.append(
+                (
+                    pid,
+                    rng.randint(175, 212) if d != FB else rng.randint(168, 196),
+                    rng.choice(["RIGHT", "RIGHT", "RIGHT", "LEFT", "BOTH"]),
+                )
+            )
         start = "2024-07-01" if i < SQUAD[d] - 1 else "2025-01-15"
         contracts.append((cid, pid, t_id, start, None, "PERMANENT"))
         if esport:
@@ -356,6 +362,16 @@ USERS = [
 CLUB_MANAGERS = [(2, 1), (2, 3), (3, 5), (3, 2)]
 
 
+def password_hash(username: str) -> str:
+    """Reuse the hash already in 05_seed.sql when it still matches, so re-running the
+    generator does not produce a noisy diff (hashes are salted)."""
+    if OUT.exists():
+        found = re.search(rf"'{username}', '[^']*', '([^']+)'", OUT.read_text(encoding="utf-8"))
+        if found and check_password_hash(found.group(1), DEMO_PASSWORD):
+            return found.group(1)
+    return generate_password_hash(DEMO_PASSWORD)
+
+
 # ---------------------------------------------------------------------------
 # Output
 # ---------------------------------------------------------------------------
@@ -375,10 +391,20 @@ def build() -> str:
         "USE nexusarena;\nSET NAMES utf8mb4;\nSET @app_user_id = 1;\n\n"
     )
     w("-- Disciplines (generalization: discipline -> physical_sport | esport_game)\n")
-    w(insert("discipline", ["discipline_id", "name", "kind", "players_per_side", "segment_label",
-                            "scoring_mode", "allows_draw"], DISCIPLINES))
-    w(insert("physical_sport", ["discipline_id", "governing_body", "regulation_periods", "period_minutes",
-                                "required_surface"], PHYSICAL))
+    w(
+        insert(
+            "discipline",
+            ["discipline_id", "name", "kind", "players_per_side", "segment_label", "scoring_mode", "allows_draw"],
+            DISCIPLINES,
+        )
+    )
+    w(
+        insert(
+            "physical_sport",
+            ["discipline_id", "governing_body", "regulation_periods", "period_minutes", "required_surface"],
+            PHYSICAL,
+        )
+    )
     w(insert("esport_game", ["discipline_id", "publisher", "game_version", "platform"], ESPORT))
     pos_rows, pid = [], 1
     for d in (BB, FB, VB):
@@ -397,46 +423,90 @@ def build() -> str:
         for code, name, typ, unit, lo, hi, hib in metrics:
             metric_rows.append((mid, d, code, name, typ, unit, lo, hi, hib))
             mid += 1
-    w(insert("metric_definition", ["metric_id", "discipline_id", "code", "name", "value_type", "unit",
-                                   "min_value", "max_value", "higher_is_better"], metric_rows))
+    w(
+        insert(
+            "metric_definition",
+            [
+                "metric_id",
+                "discipline_id",
+                "code",
+                "name",
+                "value_type",
+                "unit",
+                "min_value",
+                "max_value",
+                "higher_is_better",
+            ],
+            metric_rows,
+        )
+    )
 
     w("\n-- Venues (generalization: venue -> physical_arena | virtual_server)\n")
     w(insert("venue", ["venue_id", "name", "kind", "timezone"], VENUES))
-    w(insert("physical_arena", ["venue_id", "city", "country", "address", "capacity", "surface_type", "indoor"],
-             ARENAS))
+    w(
+        insert(
+            "physical_arena", ["venue_id", "city", "country", "address", "capacity", "surface_type", "indoor"], ARENAS
+        )
+    )
     hours = [(v, day, o, c) for v, (o, c) in HOURS.items() for day in range(1, 8)]
     w(insert("arena_opening_hours", ["venue_id", "day_of_week", "open_time", "close_time"], hours))
-    w(insert("virtual_server", ["venue_id", "ip_address", "port", "region", "tick_rate", "broadcast_channel"],
-             SERVERS))
+    w(insert("virtual_server", ["venue_id", "ip_address", "port", "region", "tick_rate", "broadcast_channel"], SERVERS))
 
     w("\n-- People, players (athlete | esport_player), officials\n")
     w(insert("person", ["person_id", "first_name", "last_name", "birth_date", "nationality"], persons))
     w(insert("player", ["person_id", "kind"], players))
     w(insert("athlete", ["person_id", "height_cm", "dominant_side"], athletes))
     w(insert("esport_player", ["person_id", "gamertag"], esport_players))
-    w(insert("official", ["person_id", "license_number", "license_level"],
-             [(o[0], f"LIC-{o[3]}-{1000 + o[0]}", o[4]) for o in OFFICIALS]))
-    w(insert("official_qualification", ["person_id", "discipline_id", "duty", "qualified_since"],
-             [(o[0], d, duty, f"{2014 + o[0] % 8}-01-01") for o in OFFICIALS for d, duty in o[5]]))
+    w(
+        insert(
+            "official",
+            ["person_id", "license_number", "license_level"],
+            [(o[0], f"LIC-{o[3]}-{1000 + o[0]}", o[4]) for o in OFFICIALS],
+        )
+    )
+    w(
+        insert(
+            "official_qualification",
+            ["person_id", "discipline_id", "duty", "qualified_since"],
+            [(o[0], d, duty, f"{2014 + o[0] % 8}-01-01") for o in OFFICIALS for d, duty in o[5]],
+        )
+    )
 
     w("\n-- Application users\n")
-    w(insert("app_user", ["user_id", "username", "email", "password_hash", "role", "person_id"],
-             [(u[0], u[1], u[2], generate_password_hash(DEMO_PASSWORD), u[3], u[4]) for u in USERS]))
+    w(
+        insert(
+            "app_user",
+            ["user_id", "username", "email", "password_hash", "role", "person_id"],
+            [(u[0], u[1], u[2], password_hash(u[1]), u[3], u[4]) for u in USERS],
+        )
+    )
 
     w("\n-- Clubs, teams, temporal rosters\n")
     w(insert("club", ["club_id", "name", "country", "founded_year"], [c[:4] for c in CLUBS]))
     w(insert("club_manager", ["user_id", "club_id"], CLUB_MANAGERS))
     w(insert("team", ["team_id", "club_id", "discipline_id", "name", "short_code"], TEAMS))
-    w(insert("contract", ["contract_id", "player_id", "team_id", "start_date", "end_date", "contract_type"],
-             sorted(contracts)))
+    w(
+        insert(
+            "contract",
+            ["contract_id", "player_id", "team_id", "start_date", "end_date", "contract_type"],
+            sorted(contracts),
+        )
+    )
     w(insert("contract_athlete", ["contract_id", "jersey_number", "position_id"], sorted(contract_athlete)))
     w(insert("contract_esport", ["contract_id", "role_id"], sorted(contract_esport)))
-    w(insert("transfer", ["transfer_id", "from_contract_id", "to_contract_id", "transfer_date", "fee", "currency"],
-             transfers))
+    w(
+        insert(
+            "transfer",
+            ["transfer_id", "from_contract_id", "to_contract_id", "transfer_date", "fee", "currency"],
+            transfers,
+        )
+    )
     w(SEED_SIMULATOR)
     w(tournaments_sql())
-    w("\nDROP PROCEDURE IF EXISTS seed_play_match;\nDROP PROCEDURE IF EXISTS seed_play_stage;\n"
-      "DROP PROCEDURE IF EXISTS seed_h;\nSET @app_user_id = NULL;\n")
+    w(
+        "\nDROP PROCEDURE IF EXISTS seed_play_match;\nDROP PROCEDURE IF EXISTS seed_play_stage;\n"
+        "DROP PROCEDURE IF EXISTS seed_h;\nSET @app_user_id = NULL;\n"
+    )
     return "".join(out)
 
 
@@ -445,9 +515,11 @@ def tournaments_sql() -> str:
     t = {d: [x[0] for x in teams_by_disc[d]] for d in teams_by_disc}
     s = []
     w = s.append
-    w("\n-- =============================================================================\n"
-      "-- Tournaments\n"
-      "-- =============================================================================\n")
+    w(
+        "\n-- =============================================================================\n"
+        "-- Tournaments\n"
+        "-- =============================================================================\n"
+    )
     tournaments = [
         (1, "Continental Basketball League", "2026", BB, "2026-11-01", "2026-12-20", "RUNNING", 200000, "EUR"),
         (2, "Rocket Clash Cup", "2026", RL, "2026-06-13", "2026-06-15", "RUNNING", 10000, "USD"),
@@ -456,12 +528,32 @@ def tournaments_sql() -> str:
         (5, "Volleyball Open", "2026", VB, "2026-09-12", "2026-09-14", "RUNNING", 8000, "EUR"),
         (6, "Winter Rocket Invitational", "2026", RL, "2026-12-12", "2026-12-13", "OPEN", 5000, "USD"),
     ]
-    w(insert("tournament", ["tournament_id", "name", "season", "discipline_id", "start_date", "end_date", "status",
-                            "prize_pool_total", "currency", "organizer_id"],
-             [x + (1,) for x in tournaments]))
+    w(
+        insert(
+            "tournament",
+            [
+                "tournament_id",
+                "name",
+                "season",
+                "discipline_id",
+                "start_date",
+                "end_date",
+                "status",
+                "prize_pool_total",
+                "currency",
+                "organizer_id",
+            ],
+            [x + (1,) for x in tournaments],
+        )
+    )
     entries = {1: t[BB], 2: t[RL], 3: t[VAL], 4: t[FB], 5: t[VB], 6: t[RL][:4]}
-    w(insert("tournament_entry", ["tournament_id", "team_id", "registered_at"],
-             [(tid_, team, "2026-01-05 10:00:00") for tid_, teams in entries.items() for team in teams]))
+    w(
+        insert(
+            "tournament_entry",
+            ["tournament_id", "team_id", "registered_at"],
+            [(tid_, team, "2026-01-05 10:00:00") for tid_, teams in entries.items() for team in teams],
+        )
+    )
     stages = [
         (1, 1, 1, "Regular season", "ROUND_ROBIN", 1, 2, 1, 0),
         (2, 2, 1, "Main bracket", "SINGLE_ELIM", 5, 3, 1, 0),
@@ -471,22 +563,64 @@ def tournaments_sql() -> str:
         (6, 5, 1, "Championship bracket", "SINGLE_ELIM", 5, 3, 1, 0),
         (7, 6, 1, "Bracket", "SINGLE_ELIM", 5, 3, 1, 0),
     ]
-    w(insert("stage", ["stage_id", "tournament_id", "stage_order", "name", "format", "best_of", "points_win",
-                       "points_draw", "points_loss"], stages))
+    w(
+        insert(
+            "stage",
+            [
+                "stage_id",
+                "tournament_id",
+                "stage_order",
+                "name",
+                "format",
+                "best_of",
+                "points_win",
+                "points_draw",
+                "points_loss",
+            ],
+            stages,
+        )
+    )
     seeds = []
     for stage_id, tid_ in ((1, 1), (2, 2), (3, 3), (4, 4), (6, 5), (7, 6)):
         teams = list(entries[tid_])
         rng.shuffle(teams)
         seeds += [(stage_id, team, i + 1) for i, team in enumerate(teams)]
     w(insert("stage_seed", ["stage_id", "team_id", "seed"], seeds))
-    w(insert("prize_distribution", ["tournament_id", "placement", "share_pct"], [
-        (1, 1, 40), (1, 2, 25), (1, 3, 15), (1, 4, 10), (1, 5, 5), (1, 6, 5),
-        (2, 1, 50), (2, 2, 25), (2, 3, 12.5), (2, 4, 12.5),
-        (3, 1, 40), (3, 2, 24), (3, 3, 14), (3, 4, 10), (3, 5, 6), (3, 6, 6),
-        (4, 1, 50), (4, 2, 25), (4, 3, 12.5), (4, 4, 12.5),
-        (5, 1, 50), (5, 2, 30), (5, 3, 10), (5, 4, 10),
-        (6, 1, 60), (6, 2, 25), (6, 3, 15),
-    ]))
+    w(
+        insert(
+            "prize_distribution",
+            ["tournament_id", "placement", "share_pct"],
+            [
+                (1, 1, 40),
+                (1, 2, 25),
+                (1, 3, 15),
+                (1, 4, 10),
+                (1, 5, 5),
+                (1, 6, 5),
+                (2, 1, 50),
+                (2, 2, 25),
+                (2, 3, 12.5),
+                (2, 4, 12.5),
+                (3, 1, 40),
+                (3, 2, 24),
+                (3, 3, 14),
+                (3, 4, 10),
+                (3, 5, 6),
+                (3, 6, 6),
+                (4, 1, 50),
+                (4, 2, 25),
+                (4, 3, 12.5),
+                (4, 4, 12.5),
+                (5, 1, 50),
+                (5, 2, 30),
+                (5, 3, 10),
+                (5, 4, 10),
+                (6, 1, 60),
+                (6, 2, 25),
+                (6, 3, 15),
+            ],
+        )
+    )
     w("""
 -- Brackets are generated by the engine, then matches are "played".
 -- seed_play_stage(stage, play_before, certify_before, preferred_referee)
@@ -736,7 +870,8 @@ BEGIN
         WHILE v_slot <= 2 DO
             SELECT COUNT(*) INTO v_n FROM seed_pts WHERE slot = v_slot;
             SET v_units = CASE
-                WHEN v_dname = 'Valorant' THEN ROUND(v_rounds * (2.9 + IF(v_slot = 1, v_tot1 > v_tot2, v_tot2 > v_tot1) * 0.7))
+                WHEN v_dname = 'Valorant'
+                    THEN ROUND(v_rounds * (2.9 + IF(v_slot = 1, v_tot1 > v_tot2, v_tot2 > v_tot1) * 0.7))
                 WHEN v_dname = 'Volleyball' THEN ROUND(IF(v_slot = 1, v_tot1, v_tot2) * 0.55)
                 WHEN v_dname = 'Rocket League' THEN (SELECT SUM(points) FROM segment_score
                                                        WHERE match_id = p_match AND slot = v_slot)
