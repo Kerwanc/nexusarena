@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% from "_macros.html" import status, page_head %}
+{% block title %}My matches{% endblock %}
+{% block content %}
+{% call page_head('My matches', 'Record results, then certify them. Certified results are immutable.', 'flag') %}{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="nx-card mb-3" style="height:auto"><h3><i class="bi bi-patch-exclamation text-warning"></i> To certify</h3>
+      <table class="table table-sm align-middle"><tbody>{% for m in to_certify %}<tr><td class="small">{{ m.scheduled_start|dt }}</td><td>{{ m.team1_name }} {{ m.team1_score }}–{{ m.team2_score }} {{ m.team2_name }}<div class="small text-body-secondary">{{ m.tournament_name }}</div></td>
+        <td class="text-end"><a class="btn btn-sm btn-primary" href="{{ url_for('referee.console', match_id=m.match_id) }}">Open</a></td></tr>
+      {% else %}<tr><td class="text-body-secondary">Nothing to certify.</td></tr>{% endfor %}</tbody></table></div>
+    <div class="nx-card" style="height:auto"><h3>Upcoming &amp; live</h3>
+      <table class="table table-sm align-middle"><tbody>{% for m in active %}<tr><td class="small">{{ m.scheduled_start|dt }}</td><td>{{ m.team1_name or 'TBD' }} vs {{ m.team2_name or 'TBD' }}<div class="small text-body-secondary">{{ m.tournament_name }} · {{ m.venue_name }}</div></td>
+        <td><span class="nx-pill">{{ m.duty|replace('_',' ')|lower }}</span></td><td>{{ status(m.status) }}</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('referee.console', match_id=m.match_id) }}">Console</a></td></tr>
+      {% else %}<tr><td class="text-body-secondary">No upcoming assignment.</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="nx-card mb-3" style="height:auto"><h3>My qualifications</h3>
+      {% for q in qualifications %}<div class="small mb-1"><span class="nx-pill">{{ q.duty|replace('_',' ')|lower }}</span> {{ q.discipline }} <span class="text-body-secondary">since {{ q.qualified_since|d }}</span></div>{% endfor %}</div>
+    <div class="nx-card" style="height:auto"><h3>Recently certified</h3>
+      {% for m in done %}<div class="small border-top py-1"><a href="{{ url_for('public.match', match_id=m.match_id) }}">{{ m.team1_name }} {{ m.team1_score }}–{{ m.team2_score }} {{ m.team2_name }}</a> <i class="bi bi-lock-fill text-success"></i></div>
+      {% else %}<p class="small text-body-secondary mb-0">None yet.</p>{% endfor %}</div>
+  </div>
+</div>
+{% endblock %}

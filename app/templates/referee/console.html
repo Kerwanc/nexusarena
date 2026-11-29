@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% from "_macros.html" import field, csrf, status %}
+{% block title %}Console #{{ m.match_id }}{% endblock %}
+{% block content %}
+{% set locked = m.status == 'CERTIFIED' %}
+<div class="nx-head"><a class="nx-pill" href="{{ url_for('referee.dashboard') }}">← My matches</a> <span class="nx-pill">you: {{ a.duty|replace('_',' ')|lower }}</span>
+  <h1 class="mt-2">{{ m.team1_name }} <span class="text-accent">{{ m.team1_score }}</span> – <span class="text-accent">{{ m.team2_score }}</span> {{ m.team2_name }}</h1>
+  <p>{{ m.tournament_name }} · {{ m.stage_name }} · {{ m.scheduled_start|dt }} · {{ m.venue_name }} · {{ status(m.status) }} · score = {{ 'points' if m.scoring_mode == 'POINTS_SUM' else m.discipline_name|lower ~ ' segments won' }}{% if m.best_of > 1 %} (best of {{ m.best_of }}){% endif %}</p></div>
+
+{% if locked %}<div class="nx-lock mb-3"><i class="bi bi-lock-fill"></i> This result is certified. Database triggers reject every UPDATE or DELETE on it and on its segments, scores, events and stats.</div>
+{% else %}
+<div class="nx-card mb-3 d-flex flex-wrap gap-2 align-items-center" style="height:auto">
+  {% for target, label, cls in [('LIVE', 'Start / reopen', 'outline-danger'), ('COMPLETED', 'Mark completed', 'outline-warning')] %}
+  <form method="post" action="{{ url_for('referee.set_status', match_id=m.match_id) }}">{{ csrf() }}<input type="hidden" name="status" value="{{ target }}"><button class="btn btn-sm btn-{{ cls }}">{{ label }}</button></form>
+  {% endfor %}
+  {% if a.duty == 'REFEREE' %}
+  <form method="post" action="{{ url_for('referee.certify', match_id=m.match_id) }}" class="ms-auto d-flex gap-2" onsubmit="return confirm('Certify? The result becomes immutable.')">{{ csrf() }}
+    <select class="form-select form-select-sm" name="forfeit_slot"><option value="">Regular result</option><option value="1">Forfeit – {{ m.team1_name }} wins</option><option value="2">Forfeit – {{ m.team2_name }} wins</option></select>
+    <button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-patch-check"></i> Certify result</button></form>{% endif %}
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="nx-card"><h3>Segments (weak entity: match_id + segment_number)</h3>
+    <table class="table table-sm align-middle"><thead><tr><th>#</th><th>Label</th><th>{{ m.team1_code }}</th><th>{{ m.team2_code }}</th><th></th></tr></thead><tbody>
+    {% for s in segments %}<tr>{% if locked %}<td>{{ s.segment_number }}</td><td>{{ s.label }}</td><td>{{ s.p1 }}</td><td>{{ s.p2 }}</td><td></td>{% else %}
+      <td>{{ s.segment_number }}</td><td colspan="4"><form method="post" action="{{ url_for('referee.update_segment', match_id=m.match_id, number=s.segment_number) }}" class="d-flex gap-1">{{ csrf() }}
+        <input class="form-control form-control-sm" name="label" value="{{ s.label }}"><input class="form-control form-control-sm" style="width:4.5rem" type="number" min="0" name="points1" value="{{ s.p1 if s.p1 is not none else 0 }}">
+        <input class="form-control form-control-sm" style="width:4.5rem" type="number" min="0" name="points2" value="{{ s.p2 if s.p2 is not none else 0 }}"><button class="btn btn-sm btn-outline-secondary" title="Save"><i class="bi bi-check2"></i></button></form>
+        </td>{% endif %}</tr>{% endfor %}</tbody></table>
+    {% if not locked %}<form method="post" action="{{ url_for('referee.add_segment', match_id=m.match_id) }}" class="d-flex gap-1 align-items-end">{{ csrf() }}
+      <div><label class="form-label small">New segment #{{ next_no }}</label><input class="form-control form-control-sm" name="label" value="{{ m.discipline_name == 'Basketball' and 'Q' ~ next_no or (m.discipline_name == 'Volleyball' and 'Set ' ~ next_no) or ('Map ' ~ next_no) }}"></div>
+      <input class="form-control form-control-sm" style="width:4.5rem" type="number" min="0" name="points1" value="0"><input class="form-control form-control-sm" style="width:4.5rem" type="number" min="0" name="points2" value="0">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i></button></form>
+    {% if segments %}<form method="post" action="{{ url_for('referee.delete_segment', match_id=m.match_id, number=segments[-1].segment_number) }}" class="mt-2">{{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0">Delete last segment</button></form>{% endif %}{% endif %}
+  </div></div>
+  <div class="col-lg-6"><div class="nx-card"><h3>Events</h3>
+    {% for e in events %}<div class="d-flex gap-2 small border-top py-1 align-items-center"><span class="nx-pill">{{ e.event_type|replace('_',' ')|lower }}</span><span>{{ e.game_clock or '' }}</span><span class="fw-semibold">{{ e.player or '' }}</span><span class="text-body-secondary">{{ e.note or '' }}</span>
+      {% if not locked %}<form method="post" class="ms-auto" action="{{ url_for('referee.delete_event', match_id=m.match_id, event_id=e.event_id) }}">{{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x"></i></button></form>{% endif %}</div>{% endfor %}
+    {% if not locked %}<form method="post" action="{{ url_for('referee.add_event', match_id=m.match_id) }}" class="row g-1 mt-2">{{ csrf() }}
+      {{ field(ev_form.event_type, 'col-6') }}{{ field(ev_form.segment_number, 'col-6') }}{{ field(ev_form.person_id, 'col-6') }}{{ field(ev_form.game_clock, 'col-6') }}{{ field(ev_form.note, 'col-12') }}
+      <div class="col-12"><button class="btn btn-sm btn-primary">Record event</button></div></form>{% endif %}
+  </div></div>
+</div>
+
+<div class="nx-card mt-3"><h3>Player statistics <span class="small text-body-secondary">– only {{ m.discipline_name }} metrics exist here; types and ranges are enforced by the database</span></h3>
+  {% if lineup %}<form method="post" action="{{ url_for('referee.save_stats', match_id=m.match_id) }}">{{ csrf() }}
+    <div class="table-responsive"><table class="table table-sm align-middle nx-stat-grid"><thead><tr><th>Side</th><th>Player</th>{% for mt in metrics %}<th title="{{ mt.name }} ({{ mt.value_type|lower }})">{{ mt.code }}</th>{% endfor %}</tr></thead><tbody>
+    {% for p in lineup %}<tr><td>{{ m.team1_code if p.slot == 1 else m.team2_code }}</td><td class="text-nowrap">{{ p.gamertag or p.name }}</td>
+      {% for mt in metrics %}{% set v = stats.get((p.person_id, mt.metric_id)) %}<td><input class="form-control form-control-sm" name="stat_{{ p.person_id }}_{{ mt.metric_id }}" value="{{ v|num if v is not none else '' }}" inputmode="decimal" {{ 'disabled' if locked }}></td>{% endfor %}</tr>{% endfor %}
+    </tbody></table></div>{% if not locked %}<button class="btn btn-sm btn-primary">Save statistics</button>{% endif %}</form>
+  {% else %}<p class="text-body-secondary mb-0">Lineups have not been submitted by the team managers yet.</p>{% endif %}
+</div>
+{% endblock %}
