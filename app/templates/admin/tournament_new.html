@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "_macros.html" import field, page_head %}
+{% block title %}New tournament{% endblock %}
+{% block content %}
+{% call page_head('New tournament', 'Next steps: enter teams, add stages, seed, generate the bracket.', 'trophy') %}{% endcall %}
+<div class="nx-card" style="max-width:640px"><form method="post" class="row g-2">{{ form.hidden_tag() }}
+  {{ field(form.name, 'col-md-8') }}{{ field(form.season, 'col-md-4') }}{{ field(form.discipline_id, 'col-12') }}
+  {{ field(form.start_date, 'col-md-6') }}{{ field(form.end_date, 'col-md-6') }}{{ field(form.prize_pool_total, 'col-md-8') }}{{ field(form.currency, 'col-md-4') }}
+  <div class="col-12"><button class="btn btn-primary">Create tournament</button></div></form></div>
+{% endblock %}

@@ -30,11 +30,11 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.teardown_appcontext(db.close_db)
 
     from . import auth
-    from .blueprints import analytics, public
+    from .blueprints import admin, analytics, public
     from .db_init import init_db_command
 
     app.before_request(auth.load_logged_in_user)
-    for bp in (auth.bp, public.bp, analytics.bp):
+    for bp in (auth.bp, public.bp, analytics.bp, admin.bp):
         app.register_blueprint(bp)
     app.cli.add_command(init_db_command)
 

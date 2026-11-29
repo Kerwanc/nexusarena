@@ -1,0 +1,74 @@
+{% extends "base.html" %}{% from "_macros.html" import field, status, csrf %}
+{% block title %}Manage {{ t.name }}{% endblock %}
+{% block content %}
+<div class="nx-head d-flex flex-wrap justify-content-between align-items-end gap-2">
+  <div><span class="nx-pill">{{ t.discipline }}</span> {{ status(t.status) }}
+    <h1 class="mt-2 mb-0">{{ t.name }} <span class="text-body-secondary">{{ t.season }}</span></h1>
+    <p>{{ t.start_date|d }} – {{ t.end_date|d }} · prize pool {{ t.prize_pool_total|money }} {{ t.currency }}</p></div>
+  <div class="d-flex gap-2">
+    <form method="post" action="{{ url_for('admin.tournament_status', tournament_id=t.tournament_id) }}" class="d-flex gap-1">{{ csrf() }}
+      <select name="status" class="form-select form-select-sm">{% for s in ['DRAFT','OPEN','RUNNING','FINISHED'] %}<option {{ 'selected' if s == t.status }}>{{ s }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-outline-secondary">Set</button></form>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('public.tournament', tournament_id=t.tournament_id) }}">Public page</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="nx-card"><h3>1 · Entries ({{ entries|length }})</h3>
+    <table class="table table-sm align-middle"><tbody>{% for e in entries %}<tr><td>{{ e.name }}</td><td class="text-end">
+      <form method="post" action="{{ url_for('admin.remove_entry', tournament_id=t.tournament_id, team_id=e.team_id) }}">{{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0" title="Remove"><i class="bi bi-x-lg"></i></button></form></td></tr>{% endfor %}</tbody></table>
+    {% if available %}<form method="post" action="{{ url_for('admin.add_entry', tournament_id=t.tournament_id) }}" class="d-flex gap-1">{{ csrf() }}
+      <select class="form-select form-select-sm" name="team_id">{% for a in available %}<option value="{{ a.team_id }}">{{ a.name }}</option>{% endfor %}</select><button class="btn btn-sm btn-primary">Enter</button></form>{% endif %}
+  </div></div>
+
+  <div class="col-lg-8"><div class="nx-card"><h3>2 · Stages</h3>
+    {% for s in stages %}
+    <div class="border rounded-3 p-3 mb-3">
+      <div class="d-flex flex-wrap justify-content-between gap-2"><b>Stage {{ s.stage_order }} · {{ s.name }}</b>
+        <span class="small text-body-secondary">{{ s.format|replace('_',' ')|lower }} · best of {{ s.best_of }} · {{ s.seeded }} seeded · {{ s.matches }} matches</span></div>
+      {% if s.matches == 0 %}
+      <form method="post" action="{{ url_for('admin.save_seeds', stage_id=s.stage_id) }}" class="mt-2">{{ csrf() }}
+        <div class="row g-1">{% for e in entries %}<div class="col-sm-6 col-md-4"><div class="input-group input-group-sm"><span class="input-group-text text-truncate" style="max-width:70%">{{ e.name }}</span>
+          <input class="form-control" type="number" min="1" name="seed_{{ e.team_id }}" value="{{ seeds[s.stage_id].get(e.team_id, '') }}" placeholder="seed"></div></div>{% endfor %}</div>
+        <button class="btn btn-sm btn-outline-secondary mt-2">Save seeds</button>
+        <span class="small text-body-secondary">Seeds 1..n without gaps; leave empty to exclude a team.</span></form>
+      {% if s.stage_order > 1 %}
+      <form method="post" action="{{ url_for('admin.seed_from_standings', stage_id=s.stage_id) }}" class="d-flex gap-1 mt-2 align-items-center">{{ csrf() }}
+        <span class="small">Seed top</span><input class="form-control form-control-sm" style="width:5rem" type="number" name="top" value="4" min="2"><span class="small">from previous stage standings</span>
+        <button class="btn btn-sm btn-outline-secondary">Seed</button></form>{% endif %}
+      <form method="post" action="{{ url_for('admin.generate_bracket', stage_id=s.stage_id) }}" class="row g-2 mt-2 align-items-end">{{ csrf() }}
+        {{ field(gen_form.venue_id, 'col-md-4') }}{{ field(gen_form.first_start, 'col-md-3') }}{{ field(gen_form.slot_minutes, 'col-md-2') }}{{ field(gen_form.gap_days, 'col-md-2') }}
+        <div class="col-md-1 mb-2"><button class="btn btn-sm btn-primary w-100" title="CALL sp_generate_bracket"><i class="bi bi-diagram-3"></i></button></div></form>
+      {% else %}<p class="small mb-0 mt-1">Bracket generated – see matches below. Seeds are locked.</p>{% endif %}
+    </div>
+    {% endfor %}
+    <details {{ 'open' if not stages }}><summary class="small">Add a stage</summary>
+      <form method="post" action="{{ url_for('admin.add_stage', tournament_id=t.tournament_id) }}" class="row g-2 mt-1">{{ csrf() }}
+        {{ field(stage_form.name, 'col-md-4') }}{{ field(stage_form.format, 'col-md-4') }}{{ field(stage_form.best_of, 'col-md-4') }}
+        {{ field(stage_form.points_win, 'col-md-4') }}{{ field(stage_form.points_draw, 'col-md-4') }}{{ field(stage_form.points_loss, 'col-md-4') }}
+        <div class="col-12"><button class="btn btn-sm btn-primary">Add stage</button></div></form></details>
+  </div></div>
+
+  <div class="col-12"><div class="nx-card"><h3>3 · Matches &amp; officials</h3>
+    <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>#</th><th>Stage</th><th>When</th><th>Match</th><th>Venue</th><th class="text-end">Officials</th><th>Status</th></tr></thead>
+    <tbody>{% for m in matches %}<tr><td><a href="{{ url_for('admin.match_manage', match_id=m.match_id) }}">#{{ m.match_id }}</a></td><td class="small">{{ m.stage_name }} {{ m.bracket|lower }} R{{ m.round_number }}</td>
+      <td class="small">{{ m.scheduled_start|dt }}</td><td>{{ m.team1_name or 'TBD' }} {% if m.status in ('COMPLETED','CERTIFIED') %}{{ m.team1_score }}–{{ m.team2_score }}{% else %}vs{% endif %} {{ m.team2_name or 'TBD' }}</td>
+      <td class="small">{{ m.venue_name }}</td><td class="text-end">{{ m.officials }}</td><td>{{ status(m.status) }}</td></tr>
+    {% else %}<tr><td colspan="7" class="text-body-secondary">No matches yet.</td></tr>{% endfor %}</tbody></table></div>
+  </div></div>
+
+  <div class="col-lg-6"><div class="nx-card"><h3>4 · Prize pool</h3>
+    <table class="table table-sm"><tbody>{% for p in prizes %}<tr><td>#{{ p.placement }}</td><td>{{ p.share_pct|num }} %</td><td class="text-end">
+      <form method="post" action="{{ url_for('admin.delete_prize', tournament_id=t.tournament_id, placement=p.placement) }}">{{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x-lg"></i></button></form></td></tr>{% endfor %}
+      <tr><td colspan="3" class="small text-body-secondary">Total {{ prizes|sum(attribute='share_pct')|num }} % (the database rejects more than 100 %)</td></tr></tbody></table>
+    <form method="post" action="{{ url_for('admin.add_prize', tournament_id=t.tournament_id) }}" class="row g-2 align-items-end">{{ csrf() }}
+      {{ field(prize_form.placement, 'col-5') }}{{ field(prize_form.share_pct, 'col-5') }}<div class="col-2 mb-2"><button class="btn btn-sm btn-primary w-100">Save</button></div></form>
+  </div></div>
+  <div class="col-lg-6"><div class="nx-card"><h3>5 · Final standings</h3>
+    {% if standing %}<table class="table table-sm"><tbody>{% for s in standing %}<tr><td>{{ s.placement }}</td><td>{{ s.team_name }}</td><td class="text-end">{{ s.amount|money }} {{ s.currency if s.amount }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+    <form method="post" action="{{ url_for('admin.finalize', tournament_id=t.tournament_id) }}">{{ csrf() }}
+      <button class="btn btn-sm btn-outline-success"><i class="bi bi-flag-fill"></i> Finalize (CALL sp_finalize_tournament)</button></form>
+    <p class="small text-body-secondary mt-2 mb-0">Requires every match to be certified or cancelled.</p>
+  </div></div>
+</div>
+{% endblock %}

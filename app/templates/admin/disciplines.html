@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import field, page_head, kind_icon, csrf %}
+{% block title %}Disciplines{% endblock %}
+{% block content %}
+{% call page_head('Disciplines & metrics', 'Generalization: every discipline is either a physical sport or an esport game (one subtype row).', 'grid') %}{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    {% for d in disciplines %}
+    <div class="nx-card mb-3" style="height:auto">
+      <div class="d-flex flex-wrap justify-content-between gap-2"><h3 class="mb-1">{{ kind_icon(d.kind) }} {{ d.name }}</h3>
+        <span class="small text-body-secondary">{{ d.players_per_side }} per side · {{ d.segment_label|lower }}s · {{ 'points sum' if d.scoring_mode == 'POINTS_SUM' else 'segments won' }}{% if d.allows_draw %} · draws allowed{% endif %}</span></div>
+      <p class="small text-body-secondary">{% if d.kind == 'PHYSICAL' %}<b>physical_sport</b>: {{ d.governing_body }}, {{ d.regulation_periods }} periods{% if d.period_minutes %} × {{ d.period_minutes }} min{% endif %}, surface {{ d.required_surface }}
+        {% else %}<b>esport_game</b>: {{ d.publisher }} {{ d.game_version }} on {{ d.platform }}{% endif %}</p>
+      <table class="table table-sm"><thead><tr><th>Code</th><th>Metric</th><th>Type</th><th>Unit</th><th>Range</th><th></th></tr></thead><tbody>
+        {% for m in metrics.get(d.discipline_id, []) %}<tr><td><code>{{ m.code }}</code></td><td>{{ m.name }}</td><td class="small">{{ m.value_type|lower }}</td><td class="small">{{ m.unit or '' }}</td>
+          <td class="small">{{ m.min_value|num }} – {{ m.max_value|num if m.max_value is not none else '∞' }}</td><td class="small">{{ '↑' if m.higher_is_better else '↓' }}</td></tr>{% endfor %}</tbody></table>
+      <details><summary class="small">Add a metric</summary>
+        <form method="post" action="{{ url_for('admin.add_metric', discipline_id=d.discipline_id) }}" class="row g-2 mt-1">{{ csrf() }}
+          {% for f in [metric_form.code, metric_form.name, metric_form.value_type, metric_form.unit, metric_form.min_value, metric_form.max_value] %}{{ field(f, 'col-md-2') }}{% endfor %}
+          {{ field(metric_form.higher_is_better, 'col-md-4') }}<div class="col-md-2"><button class="btn btn-sm btn-primary">Add</button></div></form></details>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="col-lg-4"><div class="nx-card" style="height:auto"><h3>New discipline</h3>
+    <form method="post">{{ form.hidden_tag() }}
+      {{ field(form.name) }}
+      <div class="mb-2">{{ form.kind.label(class_='form-label small') }}{{ form.kind(class_='form-select form-select-sm', **{'data-subtype-switch': 'disc'}) }}</div>
+      {{ field(form.players_per_side) }}{{ field(form.segment_label) }}{{ field(form.scoring_mode) }}{{ field(form.allows_draw) }}{{ field(form.governing_body) }}
+      <fieldset data-subtype="PHYSICAL" data-subtype-group="disc">{{ field(form.regulation_periods) }}{{ field(form.period_minutes) }}{{ field(form.required_surface) }}</fieldset>
+      <fieldset data-subtype="ESPORT" data-subtype-group="disc">{{ field(form.game_version) }}{{ field(form.platform) }}</fieldset>
+      <button class="btn btn-primary w-100 mt-2">Create</button></form></div></div>
+</div>
+{% endblock %}

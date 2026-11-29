@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_macros.html" import field, status, csrf %}
+{% block title %}Match #{{ m.match_id }}{% endblock %}
+{% block content %}
+<div class="nx-head"><a class="nx-pill" href="{{ url_for('admin.tournament_manage', tournament_id=m.tournament_id) }}">← {{ m.tournament_name }}</a>
+  <h1 class="mt-2">#{{ m.match_id }} · {{ m.team1_name or 'TBD' }} vs {{ m.team2_name or 'TBD' }}</h1>
+  <p>{{ m.stage_name }} · {{ m.bracket|lower }} round {{ m.round_number }} · {{ status(m.status) }} · <a href="{{ url_for('public.match', match_id=m.match_id) }}">public page</a></p></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="nx-card"><h3>Schedule &amp; venue</h3>
+    {% if m.status == 'CERTIFIED' %}<div class="nx-lock small"><i class="bi bi-lock-fill"></i> Certified – immutable.</div>{% else %}
+    <form method="post" action="{{ url_for('admin.match_schedule', match_id=m.match_id) }}" class="row g-2">{{ csrf() }}
+      {{ field(sched.venue_id, 'col-12') }}{{ field(sched.scheduled_start, 'col-md-6') }}{{ field(sched.scheduled_end, 'col-md-6') }}
+      <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-primary">Save</button></div></form>
+    <p class="small text-body-secondary mt-2">The database rejects overlapping bookings of the venue, of the teams, of lineup players and of assigned officials.</p>
+    <form method="post" action="{{ url_for('admin.match_cancel', match_id=m.match_id) }}" onsubmit="return confirm('Cancel this match?')">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Cancel match</button></form>{% endif %}
+  </div></div>
+  <div class="col-lg-6"><div class="nx-card"><h3>Officials (assigned to the match aggregate)</h3>
+    <table class="table table-sm align-middle"><tbody>{% for o in officials %}<tr><td>{{ o.name }}</td><td><span class="nx-pill">{{ o.duty|replace('_',' ')|lower }}</span></td><td class="text-end">
+      {% if m.status != 'CERTIFIED' %}<form method="post" action="{{ url_for('admin.remove_official', match_id=m.match_id, person_id=o.person_id) }}">{{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x-lg"></i></button></form>{% endif %}</td></tr>
+    {% else %}<tr><td class="text-body-secondary">None yet.</td></tr>{% endfor %}</tbody></table>
+    {% if m.status != 'CERTIFIED' %}<form method="post" action="{{ url_for('admin.assign_official', match_id=m.match_id) }}" class="row g-2 align-items-end">{{ csrf() }}
+      {{ field(assign.person_id, 'col-md-7') }}{{ field(assign.duty, 'col-md-3') }}<div class="col-md-2 mb-2"><button class="btn btn-sm btn-primary w-100">Assign</button></div></form>
+    <p class="small text-body-secondary mb-0">Qualification for discipline + duty and time conflicts are checked by triggers.</p>{% endif %}
+  </div></div>
+  <div class="col-12"><div class="nx-card"><h3>Change history (audit log)</h3>
+    <div class="table-responsive"><table class="table table-sm"><tbody>{% for r in history %}<tr><td class="small">{{ r.changed_at|dt('%d %b %H:%M:%S') }}</td><td><code>{{ r.table_name }}</code> {{ r.row_key }}</td>
+      <td><span class="nx-pill">{{ r.action|lower }}</span></td><td class="small">{{ r.username or r.db_user }}</td><td class="nx-json">{{ r.old_data or '' }}</td><td class="nx-json">{{ r.new_data or '' }}</td></tr>{% endfor %}</tbody></table></div>
+  </div></div>
+</div>
+{% endblock %}

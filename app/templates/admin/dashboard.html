@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "_macros.html" import status, page_head %}
+{% block title %}Control room{% endblock %}
+{% block content %}
+{% call page_head('Control room', 'Organizer overview: certification queue, staffing and recent changes.', 'sliders') %}
+<div class="mt-2 d-flex flex-wrap gap-2"><a class="btn btn-sm btn-primary" href="{{ url_for('admin.tournament_new') }}"><i class="bi bi-plus-lg"></i> New tournament</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.disciplines') }}">Disciplines</a><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.venues') }}">Venues</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.users') }}">Users</a><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.audit') }}">Audit log</a></div>
+{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-7"><div class="nx-card"><h3><i class="bi bi-hourglass-split text-warning"></i> Awaiting certification</h3>
+    <table class="table table-sm align-middle"><tbody>{% for m in pending %}<tr><td class="small">{{ m.scheduled_start|dt }}</td>
+      <td><a href="{{ url_for('admin.match_manage', match_id=m.match_id) }}">{{ m.team1_name }} {{ m.team1_score }}–{{ m.team2_score }} {{ m.team2_name }}</a><div class="small text-body-secondary">{{ m.tournament_name }}</div></td>
+      <td class="small">{{ m.referee or '—' }}</td><td>{{ status(m.status) }}</td></tr>{% else %}<tr><td class="text-body-secondary">Nothing pending.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-5"><div class="nx-card"><h3><i class="bi bi-person-exclamation"></i> Upcoming without referee</h3>
+    <table class="table table-sm"><tbody>{% for m in unstaffed %}<tr><td class="small">{{ m.scheduled_start|dt }}</td><td><a href="{{ url_for('admin.match_manage', match_id=m.match_id) }}">{{ m.team1_name or 'TBD' }} vs {{ m.team2_name or 'TBD' }}</a></td></tr>
+    {% else %}<tr><td class="text-body-secondary">All upcoming matches are staffed.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-7"><div class="nx-card"><h3>Tournaments</h3>
+    <table class="table table-sm align-middle"><thead><tr><th>Name</th><th>Discipline</th><th class="text-end">Certified</th><th>Status</th></tr></thead><tbody>
+    {% for t in tournaments %}<tr><td><a href="{{ url_for('admin.tournament_manage', tournament_id=t.tournament_id) }}">{{ t.name }}</a> <span class="text-body-secondary small">{{ t.season }}</span></td><td class="small">{{ t.discipline }}</td>
+      <td class="text-end">{{ t.certified or 0 }}/{{ t.matches }}</td><td>{{ status(t.status) }}</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-5"><div class="nx-card"><h3>Latest audit entries</h3>
+    {% for a in audit %}<div class="small border-top py-1"><span class="nx-pill">{{ a.action|lower }}</span> <code>{{ a.table_name }}</code> {{ a.row_key }} <span class="text-body-secondary">by {{ a.username or a.db_user }} · {{ a.changed_at|dt('%d %b %H:%M:%S') }}</span></div>{% endfor %}
+    <a class="small" href="{{ url_for('admin.audit') }}">Full audit log →</a></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import field, page_head %}
+{% block title %}Users{% endblock %}
+{% block content %}
+{% call page_head('Users & roles', 'Admin/Organizer · Team manager · Referee/Match admin · Analyst (read-only).', 'people') %}{% endcall %}
+<div class="row g-3">
+  <div class="col-lg-8"><div class="nx-card"><div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>User</th><th>Role</th><th>Linked to</th><th>Created</th></tr></thead>
+    <tbody>{% for u in users %}<tr><td class="fw-semibold">{{ u.username }}<div class="small text-body-secondary">{{ u.email }}</div></td><td><span class="nx-pill">{{ u.role|lower }}</span></td>
+      <td class="small">{{ u.official or u.clubs or '' }}</td><td class="small">{{ u.created_at|d }}</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-4"><div class="nx-card"><h3>New user</h3>
+    <form method="post">{{ form.hidden_tag() }}{% for f in [form.username, form.email, form.password, form.role, form.person_id, form.club_id] %}{{ field(f) }}{% endfor %}
+      <button class="btn btn-primary w-100 mt-2">Create</button></form></div></div>
+</div>
+{% endblock %}
