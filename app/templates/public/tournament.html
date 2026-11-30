@@ -1,11 +1,10 @@
 {% extends "base.html" %}{% from "_macros.html" import status, kind_icon, bracket, match_card %}
 {% block title %}{{ t.name }}{% endblock %}
 {% block content %}
-<div class="nx-hero">
-  <div class="d-flex flex-wrap gap-2 mb-2">{{ status(t.status) }} <span class="nx-pill">{{ kind_icon(t.kind) }} {{ t.discipline }}</span>
-    <span class="nx-pill">{{ t.start_date|d }} – {{ t.end_date|d }}</span><span class="nx-pill"><i class="bi bi-cash-coin"></i> {{ t.prize_pool_total|money }} {{ t.currency }}</span></div>
-  <h1 class="mb-0">{{ t.name }} <span class="text-body-secondary">{{ t.season }}</span></h1>
-  {% if g.user and g.user.role == 'ADMIN' and has_bp('admin') %}<a class="btn btn-sm btn-outline-light mt-3" href="{{ url_for('admin.tournament_manage', tournament_id=t.tournament_id) }}"><i class="bi bi-sliders"></i> Manage</a>{% endif %}
+<div class="nx-head">
+  <h1>{{ t.name }} <span class="text-body-secondary">{{ t.season }}</span></h1>
+  <p>{{ t.discipline }} · {{ t.start_date|d }} – {{ t.end_date|d }} · prize pool {{ t.prize_pool_total|money }} {{ t.currency }} · {{ t.status|lower }}</p>
+  {% if g.user and g.user.role == 'ADMIN' and has_bp('admin') %}<a class="btn btn-sm btn-outline-secondary mt-2" href="{{ url_for('admin.tournament_manage', tournament_id=t.tournament_id) }}"><i class="bi bi-sliders"></i> Manage</a>{% endif %}
 </div>
 
 {% for s in stages %}

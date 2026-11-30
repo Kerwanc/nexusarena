@@ -1,12 +1,10 @@
 {% extends "base.html" %}{% from "_macros.html" import match_card, status, kind_icon %}
 {% block title %}Home{% endblock %}
 {% block content %}
-<section class="nx-hero">
-  <span class="nx-pill mb-2"><i class="bi bi-lightning-charge"></i> One engine · physical sports &amp; esports</span>
-  <h1>Every bracket, every set, every map.</h1>
-  <p class="lead text-body-secondary mb-0" style="max-width:720px">NexusArena organizes and certifies multi-tier tournaments for
-    basketball courts and Valorant servers alike: automated brackets, temporal rosters and per-match metrics.</p>
-</section>
+<div class="nx-head">
+  <h1>NexusArena</h1>
+  <p>Tournament management for physical sports and esports: brackets, rosters, results and statistics.</p>
+</div>
 <div class="row g-3 mb-4">
   {% for label, value, icon in [('Disciplines', stats.disciplines, 'grid'), ('Tournaments', stats.tournaments, 'trophy'),
       ('Teams', stats.teams, 'shield'), ('Players', stats.players, 'person'), ('Certified results', stats.certified, 'patch-check')] %}

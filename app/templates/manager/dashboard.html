@@ -14,7 +14,7 @@
 <div class="nx-card"><h3>Upcoming matches of my teams</h3>
   <table class="table table-sm align-middle"><thead><tr><th>When</th><th>Match</th><th>Tournament</th><th>Lineup</th><th></th></tr></thead>
   <tbody>{% for m in upcoming %}<tr><td class="small">{{ m.scheduled_start|dt }}</td><td>{{ m.team1_name }} vs {{ m.team2_name or 'TBD' }}</td><td class="small">{{ m.tournament_name }}</td>
-    <td>{% if m.lineup %}<span class="badge text-bg-success">{{ m.lineup }} players</span>{% else %}<span class="badge text-bg-warning">not set</span>{% endif %}</td>
+    <td>{% if m.lineup %}{{ m.lineup }} players{% else %}<span class="text-warning-emphasis">not set</span>{% endif %}</td>
     <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('manager.lineup', match_id=m.match_id) }}">Set lineup</a></td></tr>
   {% else %}<tr><td class="text-body-secondary">No upcoming match.</td></tr>{% endfor %}</tbody></table>
 </div>

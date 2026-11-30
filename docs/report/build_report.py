@@ -4,7 +4,7 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -29,7 +29,6 @@ for name, size, before in (("Title", 28, 0), ("Heading 1", 15, 14), ("Heading 2"
     s = doc.styles[name]
     s.font.name, s.font.size, s.font.bold = FONT, Pt(size), True
     s.font.color.rgb = RGBColor(0x20, 0x20, 0x20)
-    s.element.rPr.rFonts.set(qn("w:asciiTheme"), "") if False else None
     rf = s.element.rPr.find(qn("w:rFonts"))
     for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
         if rf is not None and rf.get(qn(a)):
@@ -182,13 +181,20 @@ doc.add_heading("Course requirement snapshot", 1)
 table(
     ["Requirement", "Evidence in current code", "Assessment"],
     [
-        ["Generalization / specialization", "discipline → physical_sport | esport_game; venue → physical_arena | "
-         "virtual_server; player → athlete | esport_player (shared PK/FK)", "Implemented, disjoint enforced by FK"],
+        [
+            "Generalization / specialization",
+            "discipline → physical_sport | esport_game; venue → physical_arena | "
+            "virtual_server; player → athlete | esport_player (shared PK/FK)",
+            "Implemented, disjoint enforced by FK",
+        ],
         ["Weak entity", "match_segment, PK = (match_id, segment_number)", "Implemented"],
         ["Aggregation", "Officials, lineups and events attach to the Match aggregate", "Implemented"],
         ["3NF / BCNF", "Functional dependencies documented per table", "All operational tables in BCNF"],
-        ["Integrity", "Venue / team / player / official double booking, certification lock, audit log",
-         "Implemented in triggers, tested"],
+        [
+            "Integrity",
+            "Venue / team / player / official double booking, certification lock, audit log",
+            "Implemented in triggers, tested",
+        ],
         ["Tournament formats", "Round robin, single elim (byes), double elim, multi-stage", "Implemented in SQL"],
     ],
     [1.55, 3.85, 1.6],
@@ -282,8 +288,11 @@ doc.add_paragraph(
 table(
     ["Rule", "Mechanism", "Code"],
     [
-        ["Venue / team / player / official double booking", "BEFORE INSERT/UPDATE triggers, re-checked on reschedule",
-         "NX001, NX012, NX010, NX011"],
+        [
+            "Venue / team / player / official double booking",
+            "BEFORE INSERT/UPDATE triggers, re-checked on reschedule",
+            "NX001, NX012, NX010, NX011",
+        ],
         ["Venue suitability", "Arena for physical sports, matching surface, opening hours", "NX002–NX004"],
         ["Certified result immutable", "BEFORE UPDATE/DELETE on the match and all child tables", "NX020"],
         ["Metric belongs to the discipline, typed", "Trigger on player_match_stat", "NX030, NX031"],
@@ -383,8 +392,11 @@ def _run(sql: str, params: Any = None):
 table(
     ["Role", "Main functions"],
     [
-        ["Admin / Organizer", "Disciplines and metrics, venues, tournaments, seeding, bracket generation, officials, "
-         "prizes, users, audit log"],
+        [
+            "Admin / Organizer",
+            "Disciplines and metrics, venues, tournaments, seeding, bracket generation, officials, "
+            "prizes, users, audit log",
+        ],
         ["Team manager", "Roster at any date, sign or create players, end contracts, transfers, lineups"],
         ["Referee / Match admin", "Record segments, scores, events and statistics; certify or declare a forfeit"],
         ["Spectator / Analyst", "Brackets, standings, leaderboards, head-to-head, rosters, venue utilization"],
@@ -400,8 +412,13 @@ if shot.exists():
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run().add_picture(str(shot), width=Inches(4.2))
-    para("Figure 1 – Generated double-elimination bracket (Valorant Masters Nexus)", size=9, color=GREY,
-         align=WD_ALIGN_PARAGRAPH.CENTER, italic=True)
+    para(
+        "Figure 1 – Generated double-elimination bracket (Valorant Masters Nexus)",
+        size=9,
+        color=GREY,
+        align=WD_ALIGN_PARAGRAPH.CENTER,
+        italic=True,
+    )
 
 doc.add_heading("Analytical queries", 2)
 doc.add_paragraph(
@@ -437,8 +454,13 @@ doc.add_heading("6. Team & Conclusion", 1)
 doc.add_heading("Team members", 2)
 table(
     ["Student ID", "Member"],
-    [["12264661", "Milo Kowalska"], ["12264776", "Kerwan Calvier"], ["12264778", "Konogan Pineau"],
-     ["12264779", "Quentin Gerard"], ["12264796", "Theotime Collier"]],
+    [
+        ["12264661", "Milo Kowalska"],
+        ["12264776", "Kerwan Calvier"],
+        ["12264778", "Konogan Pineau"],
+        ["12264779", "Quentin Gerard"],
+        ["12264796", "Theotime Collier"],
+    ],
     [1.6, 3.0],
 )
 doc.add_heading("Conclusion", 1)

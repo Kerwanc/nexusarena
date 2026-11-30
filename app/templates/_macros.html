@@ -1,7 +1,7 @@
 {% macro status(s) -%}
   {%- set map = {'SCHEDULED': 'secondary', 'LIVE': 'danger', 'COMPLETED': 'warning', 'CERTIFIED': 'success',
-                 'CANCELLED': 'dark', 'DRAFT': 'secondary', 'OPEN': 'info', 'RUNNING': 'primary', 'FINISHED': 'success'} -%}
-  <span class="badge nx-status text-bg-{{ map.get(s, 'secondary') }}">{% if s == 'LIVE' %}<i class="bi bi-broadcast"></i> {% endif %}{% if s == 'CERTIFIED' %}<i class="bi bi-patch-check"></i> {% endif %}{{ s|lower }}</span>
+                 'CANCELLED': 'secondary', 'DRAFT': 'secondary', 'OPEN': 'primary', 'RUNNING': 'primary', 'FINISHED': 'success'} -%}
+  <span class="nx-status text-{{ map.get(s, 'secondary') }}-emphasis">{% if s == 'CERTIFIED' %}<i class="bi bi-lock-fill"></i> {% endif %}{{ s|lower }}</span>
 {%- endmacro %}
 
 {% macro kind_icon(kind) -%}
